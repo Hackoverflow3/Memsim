@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>memsim - Choose a new password</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/brand.css">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--desktop); color: #000; font: 12px/1.45 var(--font-ui); min-height: 100vh; padding: 14px 14px 44px; display: flex; align-items: center; justify-content: center; }
+a { color: var(--link); }
+
+.dialog { width: 100%; max-width: 400px; animation: winOpen .3s steps(4, end); }
+@keyframes winOpen { from { opacity: 0; transform: scale(.92); } }
+
+.body { padding: 14px; display: flex; gap: 14px; align-items: flex-start; }
+.body > svg { width: 32px; height: 32px; flex: none; }
+.main { flex: 1; min-width: 0; }
+h1, h2 { font-size: 13px; font-weight: 700; }
+.sub { margin: 4px 0 12px; }
+
+form { display: flex; flex-direction: column; gap: 9px; }
+.field { display: grid; grid-template-columns: 110px minmax(0, 1fr); align-items: center; gap: 8px; }
+.field .input { width: 100%; }
+
+.error { display: none; gap: 8px; align-items: flex-start; padding: 6px 8px; }
+.error svg { width: 24px; height: 24px; flex: none; }
+.error.on { display: flex; animation: shake .3s steps(4, end); }
+@keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+
+.btns { display: flex; justify-content: flex-end; gap: 6px; margin-top: 6px; }
+.submit .busy { display: none; width: 40px; height: 10px; min-width: 0; padding: 1px; }
+.submit.loading .busy { display: block; }
+
+.state { display: none; }
+.state.on { display: flex; }
+.state p { margin: 4px 0 14px; }
+
+@media (max-width: 500px) { .field { grid-template-columns: 1fr; gap: 3px; } }
+@media (prefers-reduced-motion: reduce) { .dialog, .error.on { animation: none; } }
+</style>
+</head>
+<body>
+
+<section class="window dialog">
+  <div class="title-bar">
+    <span class="title-bar__text"><span class="brand__mark brand__mark--xs" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Change Password</span>
+    <span class="title-bar__controls"><a class="tb-close" href="/signin" aria-label="Close"></a></span>
+  </div>
+
+  <!-- form state -->
+  <div class="body" id="formState">
+    <svg aria-hidden="true"><use href="/icons.svg#key"/></svg>
+    <div class="main">
+      <h1>Choose a new password</h1>
+      <p class="sub">This link is single-use and valid for 30 minutes. Resetting signs you out everywhere.</p>
+      <form id="form" novalidate>
+        <div class="balloon error" id="error" role="alert">
+          <svg aria-hidden="true"><use href="/icons.svg#error"/></svg><span id="errorText"></span>
+        </div>
+        <div class="field">
+          <label for="password">New password:</label>
+          <input class="input" id="password" type="password" autocomplete="new-password" minlength="8">
+        </div>
+        <div class="field">
+          <label for="confirm">Confirm password:</label>
+          <input class="input" id="confirm" type="password" autocomplete="new-password" minlength="8">
+        </div>
+        <div class="btns">
+          <button class="btn btn--primary submit" id="submit" type="submit"><span class="progress95 progress95--busy busy" aria-hidden="true"><i></i></span><span>OK</span></button>
+          <a class="btn" href="/signin">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- success state -->
+  <div class="body state" id="okState" role="status">
+    <svg aria-hidden="true"><use href="/icons.svg#info"/></svg>
+    <div class="main">
+      <h2>Password updated</h2>
+      <p>All previous sessions were signed out. Sign in with your new password.</p>
+      <div class="btns"><a class="btn btn--primary" href="/signin">OK</a></div>
+    </div>
+  </div>
+
+  <!-- invalid-link state -->
+  <div class="body state" id="badState" role="alert">
+    <svg aria-hidden="true"><use href="/icons.svg#error"/></svg>
+    <div class="main">
+      <h2>This link isn't valid</h2>
+      <p>It may have expired or already been used. Request a fresh one from the sign-in page.</p>
+      <div class="btns"><a class="btn btn--primary" href="/signin">OK</a></div>
+    </div>
+  </div>
+</section>
+
+<script src="/desktop.js"></script>
+<script>
+(() => {
+  desktop95.mountTaskbar({
+    tasks: [{ label: 'Change Password', href: location.pathname + location.search, icon: 'key', current: true }],
+    menu: [
+      { label: 'memsim.exe', href: '/', icon: 'computer' },
+      { label: 'Log On...', href: '/signin', icon: 'key' },
+    ],
+  });
+
+  const token = new URLSearchParams(location.search).get('token');
+  const formState = document.getElementById('formState');
+  const okState = document.getElementById('okState');
+  const badState = document.getElementById('badState');
+  const form = document.getElementById('form');
+  const submit = document.getElementById('submit');
+  const errBox = document.getElementById('error');
+  const errText = document.getElementById('errorText');
+
+  const show = (el) => { formState.style.display = 'none'; el.classList.add('on'); };
+  const showError = (msg) => { errText.textContent = msg; errBox.classList.remove('on'); void errBox.offsetWidth; errBox.classList.add('on'); };
+
+  if (!token) { show(badState); return; }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    errBox.classList.remove('on');
+
+    const pass = document.getElementById('password').value;
+    const confirm = document.getElementById('confirm').value;
+    if (pass.length < 8) return showError('Password must be at least 8 characters.');
+    if (pass !== confirm) return showError("Passwords don't match.");
+
+    submit.disabled = true; submit.classList.add('loading');
+    try {
+      const res = await fetch('/api/reset', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token, password: pass }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        // invalid / expired token gets the dedicated state; other errors inline
+        if (res.status === 400 && /invalid or has expired/i.test(data.error || '')) return show(badState);
+        throw new Error(data.error || 'Something went wrong. Try again.');
+      }
+      show(okState);
+    } catch (err) {
+      showError(err.message);
+      submit.disabled = false; submit.classList.remove('loading');
+    }
+  });
+})();
+</script>
+</body>
+</html>

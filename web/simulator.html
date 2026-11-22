@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>memsim - Simulator</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/brand.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app">
+
+  <!-- RAIL NAV (collapsed) -->
+  <aside class="nav nav--rail">
+    <a class="brand__mark" href="index.html" aria-label="Home" style="margin-bottom:12px;"><i></i><i></i><i></i><i></i></a>
+    <a class="nav__rail-item" href="index.html" aria-label="Home"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2.5 7.5L8 3l5.5 4.5V13a.5.5 0 01-.5.5H3a.5.5 0 01-.5-.5V7.5z" stroke="currentColor" stroke-width="1.4"/></svg></a>
+    <a class="nav__rail-item nav__rail-item--active" href="simulator.html" aria-label="Simulations"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 3l9 5-9 5V3z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg></a>
+    <a class="nav__rail-item" href="chooser.html" aria-label="Agent"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2.5 4.5A1.5 1.5 0 014 3h8a1.5 1.5 0 011.5 1.5v5A1.5 1.5 0 0112 11H7l-3 2.5V11a1.5 1.5 0 01-1.5-1.5v-5z" stroke="currentColor" stroke-width="1.4"/></svg></a>
+    <a class="nav__rail-item" href="index.html#architectures" aria-label="Architectures"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="2.5" y="2.5" width="11" height="3" rx="1" stroke="currentColor" stroke-width="1.4"/><rect x="2.5" y="7" width="11" height="3" rx="1" stroke="currentColor" stroke-width="1.4"/><rect x="2.5" y="11.5" width="11" height="2" rx="1" stroke="currentColor" stroke-width="1.4"/></svg></a>
+    <a class="nav__rail-item" href="settings.html" aria-label="Settings"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="2.2" stroke="currentColor" stroke-width="1.4"/><path d="M8 1.8v1.7M8 12.5v1.7M1.8 8h1.7M12.5 8h1.7M3.6 3.6l1.2 1.2M11.2 11.2l1.2 1.2M3.6 12.4l1.2-1.2M11.2 4.8l1.2-1.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></a>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <!-- top bar -->
+    <div class="topbar" style="padding:0 16px;gap:12px;">
+      <div class="topbar__crumb"><a href="simulator.html" style="color:var(--muted);">Simulations</a><span class="sep">/</span><span style="font-weight:600;">orchestrator-handoff-01</span><span class="pill pill--running pill--tight" style="margin-left:6px;">Running</span></div>
+      <div class="topbar__spacer">
+        <button class="btn btn--sm">Compare</button>
+        <button class="btn btn--sm">Export</button>
+        <button class="btn btn--primary btn--sm">Run to end</button>
+      </div>
+    </div>
+
+    <!-- controls row -->
+    <div class="controls">
+      <div style="display:flex;align-items:center;gap:8px;">
+        <label for="arch">Architecture</label>
+        <select id="arch" class="select"><option>Tiered files</option><option>Mem0</option><option>Zep / Graphiti</option><option>Cognee</option><option>A-MEM</option><option>Hybrid</option></select>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <label for="scen">Scenario</label>
+        <select id="scen" class="select"><option>Cold handoff</option><option>Blind-child probe</option><option>Round-trip memory</option><option>Group-chat gate</option></select>
+      </div>
+      <div class="vrule"></div>
+      <div class="transport">
+        <button aria-label="Step back"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M8.5 2L4 6l4.5 4" stroke="currentColor" stroke-width="1.5"/><path d="M2.5 2v8" stroke="currentColor" stroke-width="1.5"/></svg></button>
+        <button class="play" aria-label="Play"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 2l7 4-7 4z" fill="currentColor"/></svg></button>
+        <button aria-label="Step forward"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M3.5 2L8 6l-4.5 4" stroke="currentColor" stroke-width="1.5"/><path d="M9.5 2v8" stroke="currentColor" stroke-width="1.5"/></svg></button>
+      </div>
+      <div class="turn-count">turn <b>12</b> / 40</div>
+      <div class="scrubber">
+        <div class="scrubber__track">
+          <div class="scrubber__fill" style="width:30%;"></div>
+          <div class="scrubber__handle" style="left:30%;"></div>
+          <div class="scrubber__mark scrubber__mark--spawn" style="left:22%;"></div>
+          <div class="scrubber__mark scrubber__mark--spawn" style="left:47%;"></div>
+          <div class="scrubber__mark scrubber__mark--reset" style="left:61%;"></div>
+          <div class="scrubber__mark scrubber__mark--spawn" style="left:85%;"></div>
+        </div>
+      </div>
+      <div class="legend">
+        <span><i style="background:var(--purple);"></i>spawn</span>
+        <span><i style="background:var(--amber);"></i>session reset</span>
+      </div>
+    </div>
+
+    <!-- three panes -->
+    <div class="panes">
+
+      <!-- Conversation -->
+      <section class="pane pane--timeline">
+        <div class="pane__head"><span class="title">Conversation</span><span style="font-size:11px;color:var(--muted);">session B</span></div>
+        <div class="pane__body">
+          <div class="turn turn--dim"><span class="turn__n">09</span><div class="turn__body"><div class="turn__role">user</div><div class="turn__text">Can you pull last quarter's numbers and draft the summary?</div></div></div>
+          <div class="turn turn--dim"><span class="turn__n">10</span><div class="turn__body turn__body--spawn"><div class="turn__role turn__role--spawn">orchestrator → spawn researcher</div><div class="turn__meta mono">objective · inputs · output_contract · facts_learned</div></div></div>
+          <div class="turn turn--dim turn--indent"><span class="turn__n">11</span><div class="turn__body"><div class="turn__role">researcher (child) · returns</div><div class="turn__text">Q3 revenue 2.4M, churn 3.1%. facts_learned: 2</div></div></div>
+          <div class="turn"><span class="turn__n turn__n--active">12</span><div class="turn__body turn__body--active"><div class="turn__role turn__role--active">user</div><div class="turn__text">We're switching auth to passkeys. Sam owns the migration, deadline is the 20th.</div></div></div>
+          <div class="turn turn--dimmer"><span class="turn__n">13</span><div class="turn__body turn__body--ghost"><div class="turn__role">orchestrator</div><div class="turn__text" style="color:var(--muted);">Got it, I'll note that and loop in the coder agent.</div></div></div>
+          <div class="turn turn--dimmer"><span class="turn__n">14</span><div class="turn__body turn__body--ghost" style="border-color:var(--purple-border);"><div class="turn__role" style="color:var(--purple);">orchestrator → spawn coder</div><div class="turn__meta mono">memory_context: memory/11-11.md</div></div></div>
+        </div>
+      </section>
+
+      <!-- Memory store -->
+      <section class="pane pane--store">
+        <div class="pane__head">
+          <span class="title">Memory store <span style="color:var(--muted);font-weight:400;">· Tiered files</span></span>
+          <div style="display:flex;gap:6px;"><span class="pill pill--accent pill--tight">3 writes</span><span class="pill pill--tight">0 reads</span></div>
+        </div>
+        <div class="pane__body">
+          <div class="fact-row">
+            <span style="font-size:11px;color:var(--muted);">Extracted this turn</span>
+            <span class="tag tag--fact mono">auth = passkeys</span>
+            <span class="tag tag--fact mono">owner(migration) = Sam</span>
+            <span class="tag tag--fact mono">deadline = Nov 20</span>
+          </div>
+
+          <!-- CORE -->
+          <div class="tier tier--core">
+            <div class="tier__head">
+              <div style="display:flex;align-items:center;gap:8px;"><span class="tier__label tier__label--core">CORE</span><span class="tier__name mono">MEMORY.md</span><span class="tier__note">loaded every turn · main session only</span></div>
+              <span class="tier__cap mono">7,812 / 12,000 chars</span>
+            </div>
+            <div class="meter"><i style="width:65%;"></i></div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <span class="tag">stack: Next.js + Postgres</span>
+              <span class="tag">owner: Priya (PM)</span>
+              <span class="tag">tone: terse</span>
+              <span class="tag">Q3 revenue 2.4M</span>
+              <span class="tag tag--dashed">+ 11 more</span>
+            </div>
+          </div>
+
+          <!-- RECALL -->
+          <div class="tier">
+            <div class="tier__head">
+              <div style="display:flex;align-items:center;gap:8px;"><span class="tier__label">RECALL</span><span class="tier__name mono">memory/</span><span class="tier__note">read on demand · orchestrator writes</span></div>
+              <span class="tier__note mono">4 files · 31 facts</span>
+            </div>
+            <div class="files-grid">
+              <div class="file-chip mono"><span>11-08.md</span><span>6 facts</span></div>
+              <div class="file-chip mono"><span>11-09.md</span><span>9 facts</span></div>
+              <div class="file-chip mono"><span>11-10.md</span><span>13 facts</span></div>
+              <div class="file-chip file-chip--active mono"><span>11-11.md</span><span>3 facts · +3</span></div>
+            </div>
+          </div>
+
+          <!-- ARCHIVAL -->
+          <div class="tier tier--archival">
+            <div style="display:flex;align-items:center;gap:8px;"><span class="tier__label tier__label--out">ARCHIVAL</span><span style="font-size:12px;">Not enabled in this architecture</span></div>
+            <a href="simulator.html" style="font-size:12px;">Switch to Hybrid</a>
+          </div>
+
+          <!-- Event log -->
+          <div class="event-log mono">
+            <div><span class="t">t12.1</span>  extract    3 facts from user message</div>
+            <div><span class="t">t12.2</span>  <span class="w">write</span>      memory/11-11.md  +3 lines</div>
+            <div><span class="t">t12.3</span>  skip       MEMORY.md unchanged (distill at t20)</div>
+            <div><span class="t">t12.4</span>  <span class="x">truncate</span>   context over cap by 1,104 chars</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Context window -->
+      <section class="pane pane--context">
+        <div class="pane__head"><span class="title">Context window</span><span class="pill pill--leak pill--tight">Over cap</span></div>
+        <div class="ctx">
+          <div class="ctx__bar">
+            <div style="flex:21 0 0;background:#CBD3DA;"></div>
+            <div style="flex:43 0 0;background:#9FABB7;"></div>
+            <div style="flex:78 0 0;background:var(--accent);"></div>
+            <div style="flex:12 0 0;background:#8EBBE6;"></div>
+            <div style="flex:96 0 0;background:#CBD3DA;"></div>
+            <div class="hatch-amber" style="flex:11 0 0;"></div>
+            <div class="ctx__cap" style="top:95.6%;"></div>
+          </div>
+          <div class="ctx__rows">
+            <div class="ctx__row"><span class="k"><span class="ctx__swatch" style="background:#CBD3DA;"></span>system</span><span class="mono" style="color:var(--muted);">2.1k</span></div>
+            <div class="ctx__row"><span class="k"><span class="ctx__swatch" style="background:#9FABB7;"></span>AGENTS + SOUL</span><span class="mono" style="color:var(--muted);">4.3k</span></div>
+            <div class="ctx__row strong"><span class="k"><span class="ctx__swatch" style="background:var(--accent);"></span>MEMORY.md</span><span class="mono" style="color:var(--accent-dark);">7.8k</span></div>
+            <div class="ctx__row"><span class="k"><span class="ctx__swatch" style="background:#8EBBE6;"></span>recalled</span><span class="mono" style="color:var(--muted);">1.2k</span></div>
+            <div class="ctx__row"><span class="k"><span class="ctx__swatch" style="background:#CBD3DA;"></span>conversation</span><span class="mono" style="color:var(--muted);">9.6k</span></div>
+            <div class="ctx__row warn"><span class="k"><span class="ctx__swatch hatch-amber"></span>truncated</span><span class="mono">1.1k</span></div>
+            <div class="ctx__total">
+              <span style="font-size:11px;color:var(--muted);">Total</span>
+              <span class="big">26.1k <small>/ 25k cap</small></span>
+              <span style="font-size:11px;color:var(--amber);">Last 1.1k of conversation tail dropped</span>
+            </div>
+          </div>
+        </div>
+        <div class="ctx__foot">
+          <button class="btn btn--sm" style="flex-grow:1;height:28px;justify-content:center;">What got dropped?</button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- AGENT PANEL -->
+  <aside class="agent agent--narrow">
+    <div class="agent__head">
+      <div class="agent__title"><span class="brand__mark brand__mark--sm" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Memory Agent</div>
+      <button class="btn btn--ghost" aria-label="Close panel"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3.5 3.5l7 7M10.5 3.5l-7 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+    </div>
+    <div class="agent__body" style="padding:14px;gap:12px;">
+      <div class="bubble bubble--user" style="padding:9px 11px;font-size:12px;">Why did turn 12 drop 1.1k?</div>
+      <div class="msg">
+        <div class="msg__who">Memory Agent</div>
+        <div class="bubble bubble--agent" style="padding:9px 11px;font-size:12px;line-height:1.55;">MEMORY.md is at 7.8k and the conversation tail is 9.6k. Together with system and bootstrap files that's 26.1k against a 25k cap, so the oldest 1.1k of conversation was cut. Nothing from memory was lost; the distill at turn 20 will shrink MEMORY.md and free headroom.</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="chip-btn" style="height:auto;padding:5px 9px;color:var(--text);background:var(--surface);">Show what was cut</button>
+          <button class="chip-btn" style="height:auto;padding:5px 9px;color:var(--text);background:var(--surface);">Run distill now</button>
+        </div>
+      </div>
+    </div>
+    <div class="agent__foot composer">
+      <label for="ask" class="sr-only">Ask about this simulation</label>
+      <textarea id="ask" placeholder="Ask about this turn…" style="min-height:60px;font-size:12px;"></textarea>
+      <div style="display:flex;justify-content:flex-end;">
+        <button class="btn btn--primary btn--sm" style="height:28px;">Send</button>
+      </div>
+    </div>
+  </aside>
+</div>
+<script src="/desktop.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

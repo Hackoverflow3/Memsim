@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>memsim - Log On</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/brand.css">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--desktop); color: #000; font: 12px/1.45 var(--font-ui); min-height: 100vh; padding: 14px 14px 44px; display: flex; gap: 14px; }
+a { color: var(--link); }
+
+.desk__icons { display: flex; flex-direction: column; gap: 10px; }
+.center { flex: 1; display: flex; align-items: center; justify-content: center; }
+
+.dialog { width: 100%; max-width: 430px; animation: winOpen .3s steps(4, end); }
+@keyframes winOpen { from { opacity: 0; transform: scale(.92); } }
+.title-bar a.tb-close { display: block; }
+
+/* banner across the top of the dialog */
+.banner { display: flex; align-items: center; gap: 12px; padding: 14px 14px 12px; background: linear-gradient(90deg, var(--navy), #1084D0); color: #fff; margin: 2px 2px 0; }
+.banner .brand__mark { --size: 40px; }
+.banner b { font-size: 20px; display: block; line-height: 1.1; }
+.banner small { color: #C8DCF0; }
+
+.body { padding: 14px 14px 12px; }
+.intro { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 12px; }
+.intro svg { width: 32px; height: 32px; flex: none; }
+.intro h1 { font-size: 13px; font-weight: 700; }
+
+/* tab control */
+.tabs { display: flex; position: relative; z-index: 1; }
+.tabs button {
+  border: none; background: var(--face); font: inherit; cursor: pointer; color: #000;
+  padding: 3px 12px; margin-top: 2px;
+  box-shadow: inset 1px 1px var(--hilite), inset -1px 0 var(--dark), inset -2px 0 var(--shadow);
+}
+.tabs[data-mode="signin"] button[data-mode="signin"],
+.tabs[data-mode="signup"] button[data-mode="signup"] { margin-top: 0; padding-bottom: 5px; margin-bottom: -2px; font-weight: 700; }
+.tabpage { box-shadow: var(--frame); padding: 14px 12px 12px; }
+form.forgot { box-shadow: none; padding: 0; }
+
+form { display: flex; flex-direction: column; gap: 9px; }
+.field { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: center; gap: 8px; }
+.field--name { display: none; }
+form.signup .field--name { display: grid; }
+form.forgot .field--password, form.forgot .field--name { display: none; }
+.field .input { width: 100%; }
+.label-row { display: contents; }
+.forgot-link { grid-column: 2; font-size: 11px; justify-self: end; margin-top: -4px; }
+
+.note { display: none; gap: 8px; align-items: flex-start; padding: 6px 8px; }
+.note svg { width: 24px; height: 24px; flex: none; }
+.error.on, .success.on { display: flex; }
+.error.on { animation: shake .3s steps(4, end); }
+@keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+.success a { display: block; margin-top: 4px; font-weight: 700; }
+
+.btns { display: flex; justify-content: flex-end; gap: 6px; margin-top: 4px; }
+.submit .busy { display: none; width: 40px; height: 10px; min-width: 0; padding: 1px; }
+.submit.loading .busy { display: block; }
+.backlink { display: none; }
+form.forgot .backlink { display: inline-flex; }
+
+/* alternative sign-in */
+.alt { margin-top: 12px; }
+.alt.hide { display: none; }
+.google { width: 100%; min-height: 28px; }
+.google svg { width: 16px; height: 16px; }
+
+.fineprint { margin-top: 10px; font-size: 11px; color: #404040; }
+
+@media (max-width: 600px) {
+  body { flex-direction: column; }
+  .desk__icons { flex-direction: row; }
+  .field { grid-template-columns: 1fr; gap: 3px; }
+  .forgot-link { grid-column: 1; }
+}
+@media (prefers-reduced-motion: reduce) { .dialog, .error.on { animation: none; } }
+</style>
+</head>
+<body>
+
+<nav class="desk__icons" aria-label="Desktop">
+  <a class="desk-icon" href="/"><svg><use href="/icons.svg#computer"/></svg><span>memsim.exe</span></a>
+  <a class="desk-icon" href="/#trace"><svg><use href="/icons.svg#doc"/></svg><span>trace.txt</span></a>
+</nav>
+
+<div class="center">
+  <section class="window dialog" aria-labelledby="title">
+    <div class="title-bar">
+      <span class="title-bar__text">Log On to memsim</span>
+      <span class="title-bar__controls"><a class="tb-help" href="/#help" aria-label="Help"></a><a class="tb-close" href="/" aria-label="Close"></a></span>
+    </div>
+    <div class="banner">
+      <span class="brand__mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <div><b>memsim</b><small>Agent Memory Console</small></div>
+    </div>
+
+    <div class="body">
+      <div class="intro">
+        <svg aria-hidden="true"><use href="/icons.svg#key"/></svg>
+        <div><h1 id="title">Welcome back</h1><p id="subtitle">Sign in to your workspace to pick up where you left off.</p></div>
+      </div>
+
+      <div class="tabs" data-mode="signin" id="tabs" role="tablist">
+        <button type="button" data-mode="signin" role="tab">Sign in</button>
+        <button type="button" data-mode="signup" role="tab">Create account</button>
+      </div>
+
+      <form id="form" class="tabpage" novalidate>
+        <div class="note balloon error" id="error" role="alert">
+          <svg aria-hidden="true"><use href="/icons.svg#error"/></svg><span id="errorText"></span>
+        </div>
+        <div class="note balloon success" id="success" role="status">
+          <svg aria-hidden="true"><use href="/icons.svg#info"/></svg><span id="successText"></span>
+        </div>
+        <div class="field field--name">
+          <label for="name">Name:</label>
+          <input class="input" id="name" name="name" type="text" autocomplete="name">
+        </div>
+        <div class="field">
+          <label for="email">E-mail:</label>
+          <input class="input" id="email" name="email" type="email" autocomplete="email" required>
+        </div>
+        <div class="field field--password">
+          <label for="password">Password:</label>
+          <input class="input" id="password" name="password" type="password" autocomplete="current-password" minlength="8">
+          <a class="forgot-link" href="#forgot" id="forgotLink">Forgot password?</a>
+        </div>
+        <div class="btns">
+          <button class="btn backlink" id="backLink" type="button">&lt; Back</button>
+          <button class="btn btn--primary submit" id="submit" type="submit">
+            <span class="progress95 progress95--busy busy" aria-hidden="true"><i></i></span><span id="submitText">OK</span>
+          </button>
+          <a class="btn" href="/">Cancel</a>
+        </div>
+      </form>
+
+      <div class="alt" id="alt">
+        <a class="btn google" href="/auth/google">
+          <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3 0 5.8 1.1 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3 0 5.8 1.1 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
+          Log on with Google...
+        </a>
+      </div>
+
+      <p class="fineprint">Passwords are scrypt-hashed, never stored in plain text. Every sign-in is recorded in your account's activity log.</p>
+    </div>
+  </section>
+</div>
+
+<script src="/desktop.js"></script>
+<script>
+(() => {
+  desktop95.mountTaskbar({
+    tasks: [{ label: 'Log On to memsim', href: '/signin', icon: 'key', current: true }],
+    menu: [
+      { label: 'memsim.exe', href: '/', icon: 'computer' },
+      { label: 'trace.txt', href: '/#trace', icon: 'doc' },
+      'sep',
+      { label: 'Log on with Google...', href: '/auth/google', icon: 'globe' },
+    ],
+  });
+
+  const tabs = document.getElementById('tabs');
+  const form = document.getElementById('form');
+  const title = document.getElementById('title');
+  const subtitle = document.getElementById('subtitle');
+  const submit = document.getElementById('submit');
+  const submitText = document.getElementById('submitText');
+  const errBox = document.getElementById('error');
+  const errText = document.getElementById('errorText');
+  const okBox = document.getElementById('success');
+  const okText = document.getElementById('successText');
+  const password = document.getElementById('password');
+  let mode = 'signin'; // signin | signup | forgot
+
+  const COPY = {
+    signin: ['Welcome back', 'Sign in to your workspace to pick up where you left off.', 'OK'],
+    signup: ['Create your workspace', 'A free workspace: six architectures, seven scenarios, your traces.', 'Create'],
+    forgot: ['Reset your password', "Enter your e-mail and we'll issue a single-use reset link.", 'Send link'],
+  };
+
+  function setMode(m) {
+    mode = m;
+    form.classList.toggle('signup', m === 'signup');
+    form.classList.toggle('forgot', m === 'forgot');
+    tabs.style.display = m === 'forgot' ? 'none' : '';
+    document.getElementById('alt').classList.toggle('hide', m === 'forgot');
+    if (m !== 'forgot') tabs.dataset.mode = m;
+    tabs.querySelectorAll('button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.mode === m)));
+    [title.textContent, subtitle.textContent, submitText.textContent] = COPY[m];
+    password.autocomplete = m === 'signup' ? 'new-password' : 'current-password';
+    hideNotes();
+  }
+  tabs.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
+  document.getElementById('forgotLink').addEventListener('click', (e) => { e.preventDefault(); setMode('forgot'); });
+  document.getElementById('backLink').addEventListener('click', () => setMode('signin'));
+  if (location.hash === '#create') setMode('signup');
+  addEventListener('hashchange', () => { if (location.hash === '#create') setMode('signup'); });
+
+  function showError(msg) { hideNotes(); errText.textContent = msg; void errBox.offsetWidth; errBox.classList.add('on'); }
+  function showSuccess(msg, link) {
+    hideNotes();
+    okText.textContent = msg;
+    if (link) {
+      const a = document.createElement('a');
+      a.href = link;
+      a.textContent = 'Open your reset link';
+      okText.appendChild(a);
+    }
+    okBox.classList.add('on');
+  }
+  function hideNotes() { errBox.classList.remove('on'); okBox.classList.remove('on'); }
+
+  // outcomes of the Google redirect come back as ?error=...
+  const GOOGLE_ERRORS = {
+    google_not_configured: 'Google sign-in is not set up on this server yet. Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET to .env and restart. E-mail sign-in works meanwhile.',
+    google_cancelled: 'Google sign-in was cancelled.',
+    google_failed: 'Google sign-in failed. Try again, or use e-mail.',
+    google_taken: 'That e-mail is already tied to a different Google account. Sign in with e-mail instead.',
+  };
+  const qs = new URLSearchParams(location.search);
+  if (GOOGLE_ERRORS[qs.get('error')]) {
+    showError(GOOGLE_ERRORS[qs.get('error')]);
+    history.replaceState(null, '', location.pathname + location.hash);
+  }
+
+  // already signed in? go straight to the console
+  fetch('/api/me').then((r) => (r.ok ? location.replace('/app/') : null)).catch(() => {});
+
+  async function post(url, body) {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Something went wrong. Try again.');
+    return data;
+  }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    hideNotes();
+
+    const email = document.getElementById('email').value.trim();
+    const pass = password.value;
+    const name = document.getElementById('name').value.trim();
+
+    if (!email || !/.+@.+\..+/.test(email)) return showError('Enter a valid e-mail address.');
+    if (mode !== 'forgot' && pass.length < 8) return showError('Password must be at least 8 characters.');
+    if (mode === 'signup' && !name) return showError('Tell us your name.');
+
+    submit.disabled = true; submit.classList.add('loading');
+    try {
+      if (mode === 'forgot') {
+        const data = await post('/api/forgot', { email });
+        showSuccess(
+          data.resetLink
+            ? 'No e-mail service is configured yet, so here is your link directly:'
+            : (data.message || 'If that e-mail has an account, a reset link has been issued.'),
+          data.resetLink
+        );
+      } else if (mode === 'signup') {
+        await post('/api/signup', { email, password: pass, name });
+        location.href = '/app/';
+        return;
+      } else {
+        await post('/api/signin', { email, password: pass });
+        location.href = '/app/';
+        return;
+      }
+    } catch (err) {
+      showError(err.message);
+    }
+    submit.disabled = false; submit.classList.remove('loading');
+  });
+
+  setMode(mode);
+})();
+</script>
+</body>
+</html>
