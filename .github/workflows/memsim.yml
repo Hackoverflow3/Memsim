@@ -1,0 +1,41 @@
+# memsim CI: the test suite, then the memory contracts against the recorded
+# traces in traces/. A failing contract fails the check on the pull request,
+# with the turn and the memory it points at in the log.
+#
+# Traces are recorded locally (the simulations call Claude) and committed:
+#   npm run sim -- scenarios/<scenario>.json --architecture <id>
+#   npm run export -- <run id> --out traces/<name>.trace.json
+name: memsim
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+
+      - run: npm ci --legacy-peer-deps
+
+      # the local embedding model (all-MiniLM-L6-v2, ~23 MB) used by the semantic tests;
+      # restored after npm ci, which would otherwise wipe it with node_modules
+      - uses: actions/cache@v4
+        with:
+          path: node_modules/@huggingface/transformers/.cache
+          key: hf-all-minilm-l6-v2
+
+      - name: Tests
+        run: npm test
+
+      - name: Memory contracts
+        run: npm run contracts -- memsim.contracts.yaml traces/*.trace.json

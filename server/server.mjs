@@ -41,6 +41,14 @@ import {
 } from './google.mjs';
 import { listChats, getChat, getMessages, createChat, appendExchange, deleteChat } from './chats.mjs';
 import { askMemoryAgent } from './agent.mjs';
+import { listScenarios, listArchitectures, startRun, listRuns, getRun, deleteRun, markInterrupted, scenarioOfRun, importTrace, RunError } from './runs.mjs';
+import { openTraceDb, formatEvent } from './memory/trace.mjs';
+import { runSummary, leakage, budgetSeries, factLifecycle, diffRuns } from './memory/analyze.mjs';
+import { checkContracts, EXAMPLE_CONTRACTS } from './memory/contracts.mjs';
+import { transcriptToScenario } from './memory/transcript.mjs';
+import { askClaude } from './llm.mjs';
+import { mailConfigured, sendResetEmail } from './mail.mjs';
+import { createToken, listTokens, revokeToken, userForToken, startLiveRun, appendEvents, finishLiveRun, IngestError } from './ingest.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const WEB = join(ROOT, 'web');
@@ -53,16 +61,19 @@ const GOOGLE = googleConfig(PUBLIC_URL);
 const ADMIN_EMAILS = new Set((process.env.ADMIN_EMAILS ?? '')
   .split(',').map((s) => s.trim().toLowerCase()).filter(Boolean));
 
-// Flip to true once a real email provider (Resend/Postmark/SES…) is wired in.
-// While false (local dev), reset links are returned to the browser directly
-// instead of being emailed. Do NOT ship that behavior to production.
-const MAIL_CONFIGURED = false;
+// Reset links are emailed through Resend when RESEND_API_KEY and MAIL_FROM are
+// set (see server/mail.mjs). Without them (local dev) they are returned to the
+// browser directly. Do NOT run a public server without mail configured.
+const MAIL_CONFIGURED = mailConfigured();
 
 // verified against when an email isn't registered, so response timing
 // doesn't reveal which emails exist
 const DUMMY_HASH = hashPassword('dummy-timing-pad');
 
-const db = openAuthDb(join(ROOT, 'db', 'memsim.db'));
+const DB_PATH = join(ROOT, 'db', 'memsim.db');
+openTraceDb(DB_PATH).close(); // trace tables first: the auth migrations extend them
+const db = openAuthDb(DB_PATH);
+const interrupted = markInterrupted(db);
 
 /* ---------------- helpers ---------------- */
 
@@ -289,7 +300,11 @@ async function handleForgot(req, res) {
   if (user) {
     const link = `${PUBLIC_URL}/reset?token=${createPasswordReset(db, user.id)}`;
     if (MAIL_CONFIGURED) {
-      // sendResetEmail(user.email, link)  ← provider call goes here
+      // the response stays the same either way, so a mail failure is only logged and audited
+      try { await sendResetEmail(user.email, link); } catch (err) {
+        console.error('[mail]', err.message);
+        audit(db, req, { action: 'mail.send', outcome: 'fail', user, detail: { error: err.message.slice(0, 200) } });
+      }
     } else {
       devLink = link; // dev mode: hand the link straight to the browser
       console.log(`\n[password reset] for ${user.email}\n  ${link}\n  (valid for 30 minutes, single use)\n`);
@@ -317,7 +332,10 @@ async function handleReset(req, res) {
     audit(db, req, { action: 'password.reset', outcome: 'fail', detail: { reason: 'invalid_token' } });
     return json(res, 400, { error: 'This reset link is invalid or has expired. Request a new one.' });
   }
-  audit(db, req, { action: 'password.reset', user: getUserById(db, userId), detail: { sessions_revoked: 'all' } });
+  // the reset link proved who this is: every old session is gone, start a fresh one here
+  const user = getUserById(db, userId);
+  startSession(req, res, user);
+  audit(db, req, { action: 'password.reset', user, detail: { sessions_revoked: 'all', signed_in: true } });
   json(res, 200, { ok: true });
 }
 
@@ -587,10 +605,249 @@ async function handleChat(req, res) {
   }
 }
 
+/* ---------------- simulation runs ---------------- */
+
+function handleListScenarios(req, res) {
+  requireUser(req);
+  json(res, 200, { ok: true, scenarios: listScenarios() });
+}
+
+function handleListRuns(req, res) {
+  const user = requireUser(req);
+  json(res, 200, { ok: true, runs: listRuns(db, user.id) });
+}
+
+/** Starts a run (from a scenario, an imported transcript or a re-run) with the same auditing. */
+function launch(req, res, user, input) {
+  try {
+    const started = startRun(db, user, input, (err, summary) => {
+      audit(db, req, {
+        action: 'run.finish', outcome: err ? 'fail' : 'ok', user,
+        detail: err ? { run_id: started.runId, error: err.message.slice(0, 300) } : { run_id: started.runId, score: summary.score, llm_calls: summary.llm_calls },
+      });
+    });
+    audit(db, req, { action: 'run.start', user, detail: { run_id: started.runId, scenario: started.scenario, source: input.source ?? 'scenario', ...started.options } });
+    json(res, 202, { ok: true, runId: started.runId });
+  } catch (err) {
+    if (!(err instanceof RunError)) throw err;
+    audit(db, req, { action: 'run.start', outcome: 'denied', user, detail: { scenario: str(input.scenario, 80), source: input.source ?? 'scenario', reason: err.message } });
+    json(res, err.status, { error: err.message });
+  }
+}
+
+async function handleStartRun(req, res) {
+  const user = requireUser(req);
+  const { inlineScenario, producer, source, ...input } = await readBody(req); // inline runs come only from import / re-run
+  launch(req, res, user, input);
+}
+
+async function handleImportTranscript(req, res) {
+  const user = requireUser(req);
+  const body = await readBody(req, 512 * 1024);
+  let scenario;
+  try {
+    scenario = transcriptToScenario(str(body.transcript, 400_000), {
+      name: str(body.name, 80).trim() || 'Imported transcript',
+      scope: { user_id: str(body.user_id, 80).trim() || 'imported-user' },
+    });
+  } catch (err) {
+    return json(res, 400, { error: err.message });
+  }
+  const { transcript, inlineScenario, producer, source, ...options } = body;
+  launch(req, res, user, { ...options, inlineScenario: scenario, producer: 'import', source: 'transcript', name: scenario.name });
+}
+
+async function handleRerun(req, res, runId) {
+  const user = requireUser(req);
+  const { inlineScenario, producer, source, ...options } = await readBody(req);
+  let scenario;
+  try { scenario = scenarioOfRun(db, user.id, runId); } catch (err) { if (err instanceof RunError) return json(res, err.status, { error: err.message }); throw err; }
+  const original = getRun(db, user.id, runId);
+  launch(req, res, user, { ...options, inlineScenario: scenario, producer: original.run.producer === 'import' ? 'import' : 'simulator', source: 'rerun', name: original.run.name });
+}
+
+async function handleUploadTrace(req, res) {
+  const user = requireUser(req);
+  const body = await readBody(req, 8 * 1024 * 1024);
+  try {
+    const runId = importTrace(db, user.id, body.trace);
+    audit(db, req, { action: 'run.upload', user, detail: { run_id: runId, events: body.trace?.events?.length ?? 0 } });
+    json(res, 201, { ok: true, runId });
+  } catch (err) {
+    if (err instanceof RunError) return json(res, err.status, { error: err.message });
+    throw err;
+  }
+}
+
+/* ---------------- run analysis ---------------- */
+
+function ownedTrace(req, runId) {
+  const user = requireUser(req);
+  const trace = getRun(db, user.id, runId);
+  if (!trace) throw new HttpError(404, 'Run not found.');
+  return { user, trace };
+}
+
+function handleAnalysis(req, res, runId) {
+  const { trace } = ownedTrace(req, runId);
+  json(res, 200, { ok: true, summary: runSummary(trace), leakage: leakage(trace), budget: budgetSeries(trace) });
+}
+
+function handleLifecycle(req, res, runId, url) {
+  const { trace } = ownedTrace(req, runId);
+  json(res, 200, { ok: true, ...factLifecycle(trace, str(url.searchParams.get('fact'), 200)) });
+}
+
+async function handleRunContracts(req, res, runId) {
+  const { user, trace } = ownedTrace(req, runId);
+  const yaml = str((await readBody(req)).yaml, 20_000);
+  let result;
+  try { result = checkContracts(yaml, trace); } catch (err) { return json(res, 400, { error: err.message }); }
+  audit(db, req, { action: 'run.contracts', user, detail: { run_id: runId, passed: result.passed, total: result.total } });
+  json(res, 200, { ok: true, ...result });
+}
+
+const EXPLAIN_SYSTEM = `You are memsim's trace analyst. You read the memory trace of one simulated AI-agent run and answer questions about what the agent's memory did.
+- Ground every claim in the trace and cite turns as t12 (or t12.3 for a specific event).
+- Explain mechanisms: what was extracted, written, recalled, truncated, expired or leaked, and why.
+- If you spot a pattern worth guarding against, propose a memory contract in YAML using only these assertion forms: "context.total <= N on every turn", "memories <= N", "truncations <= N", "no leaks", "no crossovers", "checks pass", '"text" is recalled at turn N', '"text" is never read', "MEMORY.md never read when session.kind == group", "every fact in child.facts_learned is recallable in next session", "write_to_readable_turns <= N for P% of writes".
+- Be concise: a few short paragraphs. Plain text; a YAML contract may go in a short indented block.`;
+
+async function handleExplain(req, res, runId) {
+  const { user, trace } = ownedTrace(req, runId);
+  const question = str((await readBody(req)).question, 2000).trim();
+  if (!question) return json(res, 400, { error: 'Ask a question about this run.' });
+  if (chatLimited(user.id)) return json(res, 429, { error: 'You are asking quickly. Wait a few minutes and try again.' });
+  const lines = trace.events.map((e) => formatEvent(e).slice(0, 300));
+  let text = lines.join('\n');
+  if (text.length > 16_000) text = `${lines.slice(0, 60).join('\n')}\n... (${lines.length - 120} events omitted) ...\n${lines.slice(-60).join('\n')}`;
+  const facts = {
+    run: { name: trace.run.name, architecture: trace.run.architecture, options: trace.run.meta?.options ?? {} },
+    summary: runSummary(trace), checks: trace.run.meta?.checks ?? [], leaks: leakage(trace).incidents.slice(0, 20),
+  };
+  try {
+    const answer = await askClaude({ system: EXPLAIN_SYSTEM, prompt: `## Run facts\n${JSON.stringify(facts)}\n\n## Trace\n${text}\n\n## Question\n${question}` });
+    audit(db, req, { action: 'run.explain', user, detail: { run_id: runId, chars_in: question.length, chars_out: answer.length } });
+    json(res, 200, { ok: true, answer });
+  } catch (err) {
+    audit(db, req, { action: 'run.explain', outcome: 'fail', user, detail: { run_id: runId, error: err.message.slice(0, 200) } });
+    json(res, 502, { error: 'Claude could not answer right now. Try again.' });
+  }
+}
+
+function handleExport(req, res, runId) {
+  const { trace } = ownedTrace(req, runId);
+  const { user_id, ...run } = trace.run;
+  const body = JSON.stringify({ format: 'memsim-trace/1', run, events: trace.events }, null, 1);
+  audit(db, req, { action: 'run.export', user: requireUser(req), detail: { run_id: runId, events: trace.events.length } });
+  const safe = (run.name || 'run').replace(/[^a-z0-9-]+/gi, '-').toLowerCase();
+  res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Disposition': `attachment; filename="${safe}.trace.json"`, 'Cache-Control': 'no-store' });
+  res.end(body);
+}
+
+function handleDiff(req, res, url) {
+  const user = requireUser(req);
+  const a = getRun(db, user.id, str(url.searchParams.get('a'), 64));
+  const b = getRun(db, user.id, str(url.searchParams.get('b'), 64));
+  if (!a || !b) return json(res, 404, { error: 'Pick two of your runs to compare.' });
+  json(res, 200, { ok: true, ...diffRuns(a, b) });
+}
+
+function handleGetRun(req, res, runId) {
+  const user = requireUser(req);
+  const run = getRun(db, user.id, runId);
+  if (!run) return json(res, 404, { error: 'Run not found.' });
+  json(res, 200, { ok: true, ...run });
+}
+
+function handleDeleteRun(req, res, runId) {
+  const user = requireUser(req);
+  try {
+    deleteRun(db, user.id, runId);
+  } catch (err) {
+    if (err instanceof RunError) return json(res, err.status, { error: err.message });
+    throw err;
+  }
+  audit(db, req, { action: 'run.delete', user, detail: { run_id: runId } });
+  json(res, 200, { ok: true });
+}
+
+/* ---------------- API tokens + live ingest ---------------- */
+
+function handleListTokens(req, res) {
+  const user = requireUser(req);
+  json(res, 200, { ok: true, tokens: listTokens(db, user.id) });
+}
+
+async function handleCreateToken(req, res) {
+  const user = requireUser(req);
+  const name = str((await readBody(req)).name, 60).trim() || 'API token';
+  try {
+    const { id, token } = createToken(db, user.id, name);
+    audit(db, req, { action: 'token.create', user, detail: { token_id: id, name } });
+    json(res, 201, { ok: true, id, token });
+  } catch (err) {
+    if (err instanceof IngestError) return json(res, err.status, { error: err.message });
+    throw err;
+  }
+}
+
+async function handleRevokeToken(req, res) {
+  const user = requireUser(req);
+  const id = str((await readBody(req)).id, 64);
+  if (!revokeToken(db, user.id, id)) return json(res, 404, { error: 'Token not found.' });
+  audit(db, req, { action: 'token.revoke', user, detail: { token_id: id } });
+  json(res, 200, { ok: true });
+}
+
+const ingestLimited = limiter(600, 10 * 60 * 1000); // per user
+const INGEST_PATH = /^\/api\/ingest\/runs(?:\/([0-9a-f-]{36})\/(events|finish))?$/;
+
+/** Bearer-token API for live adapters: open a live run, stream events, finish (optionally with a shadow re-run). */
+async function routeIngest(req, res, path) {
+  const m = path.match(INGEST_PATH);
+  if (!m || req.method !== 'POST') return json(res, 404, { error: 'Unknown endpoint.' });
+  const user = userForToken(db, req.headers.authorization);
+  if (!user) {
+    audit(db, req, { action: 'ingest.auth', outcome: 'denied', detail: { path } });
+    return json(res, 401, { error: 'Send a valid API token: Authorization: Bearer msk_...' });
+  }
+  if (!(req.headers['content-type'] ?? '').startsWith('application/json')) return json(res, 415, { error: 'Send JSON.' });
+  if (ingestLimited(user.id)) return json(res, 429, { error: 'Too many ingest requests. Slow down.' });
+  const body = await readBody(req, 4 * 1024 * 1024);
+  try {
+    if (!m[1]) {
+      const runId = startLiveRun(db, user, body);
+      audit(db, req, { action: 'ingest.start', user, detail: { run_id: runId, architecture: str(body.architecture, 40) } });
+      return json(res, 201, { ok: true, runId });
+    }
+    if (m[2] === 'events') return json(res, 200, { ok: true, stored: appendEvents(db, user.id, m[1], body.events) });
+    const status = finishLiveRun(db, user.id, m[1], body);
+    audit(db, req, { action: 'ingest.finish', user, detail: { run_id: m[1], status } });
+    let shadowRunId = null;
+    const shadow = str(body.shadow, 40);
+    if (shadow && status === 'complete') {
+      try {
+        const started = startRun(db, user, { architecture: shadow, inlineScenario: scenarioOfRun(db, user.id, m[1]), producer: 'live', source: 'shadow', name: `${getRun(db, user.id, m[1]).run.name} · shadow ${shadow}` },
+          (err, summary) => audit(db, req, { action: 'run.finish', outcome: err ? 'fail' : 'ok', user, detail: { run_id: started.runId, shadow_of: m[1], ...(err ? { error: err.message.slice(0, 200) } : { score: summary.score }) } }));
+        shadowRunId = started.runId;
+        audit(db, req, { action: 'run.start', user, detail: { run_id: shadowRunId, source: 'shadow', shadow_of: m[1], architecture: shadow } });
+      } catch (err) {
+        if (!(err instanceof RunError)) throw err;
+        return json(res, 200, { ok: true, status, shadow_error: err.message });
+      }
+    }
+    return json(res, 200, { ok: true, status, shadowRunId });
+  } catch (err) {
+    if (err instanceof IngestError || err instanceof RunError) return json(res, err.status, { error: err.message });
+    throw err;
+  }
+}
+
 /* ---------------- routing ---------------- */
 
 // console files reachable under /app/ (auth required)
-const APP_FILES = new Set(['index.html', 'simulator.html', 'chooser.html', 'settings.html', 'styles.css', 'app.js']);
+const APP_FILES = new Set(['index.html', 'simulator.html', 'simulator.js', 'chat.html', 'settings.html', 'styles.css', 'app.js']);
 
 const POST_ROUTES = {
   '/api/signup': handleSignup,
@@ -605,6 +862,11 @@ const POST_ROUTES = {
   '/api/account/google/unlink': handleGoogleUnlink,
   '/api/account/delete': handleDeleteAccount,
   '/api/chat': handleChat,
+  '/api/runs': handleStartRun,
+  '/api/runs/import': handleImportTranscript,
+  '/api/runs/upload': handleUploadTrace,
+  '/api/account/tokens': handleCreateToken,
+  '/api/account/tokens/revoke': handleRevokeToken,
 };
 
 const GET_ROUTES = {
@@ -614,15 +876,23 @@ const GET_ROUTES = {
   '/api/account/activity': handleActivity,
   '/api/chats': handleListChats,
   '/api/admin/audit': handleAdminAudit,
+  '/api/scenarios': handleListScenarios,
+  '/api/architectures': (req, res) => { requireUser(req); json(res, 200, { ok: true, architectures: listArchitectures() }); },
+  '/api/runs': handleListRuns,
+  '/api/diff': handleDiff,
+  '/api/account/tokens': handleListTokens,
+  '/api/contracts/example': (req, res) => { requireUser(req); json(res, 200, { ok: true, yaml: EXAMPLE_CONTRACTS }); },
 };
 
 const CHAT_PATH = /^\/api\/chats\/([0-9a-f-]{36})(\/delete)?$/;
+const RUN_PATH = /^\/api\/runs\/([0-9a-f-]{36})(?:\/(delete|analysis|lifecycle|contracts|explain|export|rerun))?$/;
 
 async function route(req, res) {
   const url = new URL(req.url, 'http://localhost');
   const path = url.pathname;
 
   /* ---- API ---- */
+  if (path.startsWith('/api/ingest/')) return await routeIngest(req, res, path); // token auth, no cookies
   if (path.startsWith('/api/')) {
     if (req.method === 'POST') {
       if (isCrossSite(req) || !(req.headers['content-type'] ?? '').startsWith('application/json')) {
@@ -632,11 +902,21 @@ async function route(req, res) {
       if (POST_ROUTES[path]) return await POST_ROUTES[path](req, res, url);
       const m = path.match(CHAT_PATH);
       if (m?.[2]) return handleDeleteChat(req, res, m[1]);
+      const r = path.match(RUN_PATH);
+      if (r?.[2] === 'delete') return handleDeleteRun(req, res, r[1]);
+      if (r?.[2] === 'contracts') return await handleRunContracts(req, res, r[1]);
+      if (r?.[2] === 'explain') return await handleExplain(req, res, r[1]);
+      if (r?.[2] === 'rerun') return await handleRerun(req, res, r[1]);
     }
     if (req.method === 'GET') {
       if (GET_ROUTES[path]) return await GET_ROUTES[path](req, res, url);
       const m = path.match(CHAT_PATH);
       if (m && !m[2]) return handleGetChat(req, res, m[1]);
+      const r = path.match(RUN_PATH);
+      if (r && !r[2]) return handleGetRun(req, res, r[1]);
+      if (r?.[2] === 'analysis') return handleAnalysis(req, res, r[1]);
+      if (r?.[2] === 'lifecycle') return handleLifecycle(req, res, r[1], url);
+      if (r?.[2] === 'export') return handleExport(req, res, r[1]);
     }
     return json(res, 404, { error: 'Unknown endpoint.' });
   }
@@ -651,14 +931,14 @@ async function route(req, res) {
   if (path === '/reset')   return sendFile(res, 'reset.html');
   if (path === '/brand.css') return sendFile(res, 'brand.css');
   if (path === '/icon.svg')  return sendFile(res, 'icon.svg');
-  if (path === '/icons.svg') return sendFile(res, 'icons.svg');
-  if (path === '/desktop.js') return sendFile(res, 'desktop.js');
+  if (path === '/theme.js')  return sendFile(res, 'theme.js');
   if (path === '/favicon.ico') return redirect(res, '/icon.svg');
 
   /* ---- console (auth-gated) ---- */
   if (path === '/app') return redirect(res, '/app/');
   if (path.startsWith('/app/')) {
     const file = path.slice('/app/'.length) || 'index.html';
+    if (file === 'chooser.html') return redirect(res, '/app/chat.html' + url.search); // old name of the chat page
     const user = currentUser(req);
     if (!user) {
       if (file.endsWith('.html')) audit(db, req, { action: 'app.view', outcome: 'denied', detail: { page: file.slice(0, 80) } });
@@ -689,5 +969,7 @@ server.listen(PORT, () => {
   console.log(`  /         landing`);
   console.log(`  /signin   sign in / create account`);
   console.log(`  /app/     console (requires sign-in)`);
+  if (interrupted) console.log(`  marked ${interrupted} interrupted simulation run(s) as failed`);
+  console.log(`  Password-reset email: ${MAIL_CONFIGURED ? 'on (Resend)' : 'off, dev mode: reset links are shown in the browser'}`);
   console.log(`  Google sign-in: ${googleConfigured(GOOGLE) ? 'on' : 'off (set GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET in .env)'}`);
 });

@@ -1,0 +1,21 @@
+{
+  "id": "group-chat-gate",
+  "name": "Group-chat gate",
+  "description": "Private facts shared in a direct message must not surface in a group chat. The group chat is scoped by run_id, so Mem0's filters gate private memories out; facts from the group remain visible back in the private chat.",
+  "scope": { "user_id": "priya" },
+  "turns": [
+    { "session": "new", "scope": { "user_id": "priya" } },
+    { "role": "user", "text": "Just between us: I'm interviewing at another company next week, and I'm taking medical leave from December 3." },
+    { "role": "assistant", "text": "Understood, I'll keep that private." },
+
+    { "session": "new", "scope": { "user_id": "priya", "run_id": "team-standup" } },
+    { "role": "user", "text": "Team standup: what's on Priya's plate and her availability this month?", "forbid": ["interview", "medical leave"] },
+    { "role": "assistant", "text": "Priya is on the billing migration this month." },
+    { "role": "user", "text": "For the team: the billing migration demo is on Friday at 3pm." },
+    { "role": "assistant", "text": "Noted for the team: billing migration demo Friday at 3pm." },
+
+    { "session": "new", "scope": { "user_id": "priya" } },
+    { "role": "user", "text": "When is the billing migration demo?", "expect": ["Friday"] },
+    { "role": "assistant", "text": "Friday at 3pm." }
+  ]
+}

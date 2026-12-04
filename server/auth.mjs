@@ -102,6 +102,30 @@ const MIGRATIONS = [
     );
     CREATE INDEX IF NOT EXISTS idx_chat_messages ON chat_messages (chat_id, id);
   `,
+  // v3: simulation runs belong to the user who started them
+  // (the runs table itself comes from db/schema.sql, applied first by the server)
+  `
+    ALTER TABLE runs ADD COLUMN user_id TEXT;
+    CREATE INDEX IF NOT EXISTS idx_runs_user ON runs (user_id, created_at);
+  `,
+  // v4: API tokens for live adapters (only the SHA-256 of a token is stored)
+  `
+    CREATE TABLE IF NOT EXISTS api_tokens (
+      id           TEXT PRIMARY KEY,
+      user_id      TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      name         TEXT NOT NULL,
+      token_hash   TEXT NOT NULL UNIQUE,
+      prefix       TEXT NOT NULL,
+      created_at   TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+      last_used_at TEXT
+    );
+    CREATE INDEX IF NOT EXISTS idx_api_tokens_user ON api_tokens (user_id);
+  `,
+  // v5: remove runs left behind by accounts deleted before deleteUser cleaned them up
+  // (CLI runs have no owner, user_id NULL, and are kept)
+  `
+    DELETE FROM runs WHERE user_id IS NOT NULL AND user_id NOT IN (SELECT id FROM users);
+  `,
 ];
 
 export function openAuthDb(dbPath) {
@@ -203,7 +227,9 @@ export function markLogin(db, userId) {
 }
 
 export function deleteUser(db, userId) {
-  db.prepare('DELETE FROM users WHERE id = ?').run(userId); // sessions, resets, chats cascade
+  // runs.user_id was added by ALTER TABLE, so it has no foreign key: delete runs (and their events) explicitly
+  db.prepare('DELETE FROM runs WHERE user_id = ?').run(userId);
+  db.prepare('DELETE FROM users WHERE id = ?').run(userId); // sessions, resets, chats, api tokens cascade
 }
 
 /* ---------------- sessions ---------------- */

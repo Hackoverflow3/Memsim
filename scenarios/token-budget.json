@@ -1,0 +1,20 @@
+{
+  "id": "token-budget",
+  "name": "Token budget",
+  "description": "A tight 320-token context window: the early turns are truncated out of the conversation, so a fact from turn 1 survives only if memory recalls it.",
+  "scope": { "user_id": "acme" },
+  "budget": { "cap": 320, "system": 120 },
+  "turns": [
+    { "session": "new", "scope": { "user_id": "acme" } },
+    { "role": "user", "text": "Before anything else: the security audit sign-off is due on October 30, and Lina from compliance is the reviewer." },
+    { "role": "assistant", "text": "Noted: audit sign-off due October 30, reviewer Lina from compliance." },
+    { "role": "user", "text": "Let's plan the onboarding flow. New users should verify their email, pick a workspace name, invite up to five teammates, and connect one data source before they reach the dashboard." },
+    { "role": "assistant", "text": "That's a four-step onboarding: email verification, workspace name, up to five invites, and one data source, then the dashboard." },
+    { "role": "user", "text": "For the data source step, support Postgres, BigQuery and CSV upload first; Snowflake can follow in the next release once the connector is stable." },
+    { "role": "assistant", "text": "Launch with Postgres, BigQuery and CSV; Snowflake next release." },
+    { "role": "user", "text": "The dashboard needs a usage chart, a recent-activity feed and a billing summary card. Keep the chart to the last 30 days by default." },
+    { "role": "assistant", "text": "Dashboard: 30-day usage chart, activity feed, billing summary card." },
+    { "role": "user", "text": "Wait, remind me: when is the security audit sign-off due, and who reviews it?", "expect": ["October 30", "Lina"] },
+    { "role": "assistant", "text": "October 30, reviewed by Lina from compliance." }
+  ]
+}

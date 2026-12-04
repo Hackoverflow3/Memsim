@@ -3,216 +3,183 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>memsim - Log On</title>
+<title>memsim - sign in</title>
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="/brand.css">
+<script src="/theme.js"></script>
 <style>
-* { box-sizing: border-box; margin: 0; padding: 0; }
-body { background: var(--desktop); color: #000; font: 12px/1.45 var(--font-ui); min-height: 100vh; padding: 14px 14px 44px; display: flex; gap: 14px; }
-a { color: var(--link); }
+body { background: var(--surface); }
+.page { min-height: 100vh; display: flex; flex-wrap: wrap; }
+.left { flex: 1 1 520px; min-width: 0; display: flex; flex-direction: column; background: var(--surface); }
+.left header { padding: 22px 48px; display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.left header .brand { font-size: 20px; }
+.left header > a:last-child { font-size: 14px; font-weight: 600; padding: 12px 0; }
+.left main { flex-grow: 1; display: flex; align-items: center; justify-content: center; padding: 24px 48px 64px; }
+.box { width: 100%; max-width: 420px; }
+.intro { margin: 12px 0 0; font-size: 16px; line-height: 1.6; }
+.tabs { margin-top: 28px; display: flex; gap: 24px; border-bottom: 1px solid var(--line); }
+.tab { min-height: 44px; padding: 0; margin-bottom: -1px; border: 0; border-bottom: 3px solid transparent; background: transparent; cursor: pointer; font: 600 15px var(--font); color: var(--muted); }
+.tab:hover { color: var(--ink); }
+.tab[aria-selected="true"] { color: var(--blue); border-bottom-color: var(--blue); }
+form { margin-top: 24px; display: flex; flex-direction: column; gap: 18px; }
+.field { width: 100%; }
+.split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.hint { margin: 0; font-size: 13px; line-height: 1.5; color: var(--muted); }
+.notice { margin-top: 20px; }
+.notice:empty { display: none; }
+.or { margin: 26px 0 18px; display: flex; align-items: center; gap: 14px; font-size: 13px; color: var(--muted); }
+.or::before, .or::after { content: ""; flex-grow: 1; height: 1px; background: var(--line); }
+.btn[aria-busy="true"] { opacity: .75; cursor: progress; }
 
-.desk__icons { display: flex; flex-direction: column; gap: 10px; }
-.center { flex: 1; display: flex; align-items: center; justify-content: center; }
-
-.dialog { width: 100%; max-width: 430px; animation: winOpen .3s steps(4, end); }
-@keyframes winOpen { from { opacity: 0; transform: scale(.92); } }
-.title-bar a.tb-close { display: block; }
-
-/* banner across the top of the dialog */
-.banner { display: flex; align-items: center; gap: 12px; padding: 14px 14px 12px; background: linear-gradient(90deg, var(--navy), #1084D0); color: #fff; margin: 2px 2px 0; }
-.banner .brand__mark { --size: 40px; }
-.banner b { font-size: 20px; display: block; line-height: 1.1; }
-.banner small { color: #C8DCF0; }
-
-.body { padding: 14px 14px 12px; }
-.intro { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 12px; }
-.intro svg { width: 32px; height: 32px; flex: none; }
-.intro h1 { font-size: 13px; font-weight: 700; }
-
-/* tab control */
-.tabs { display: flex; position: relative; z-index: 1; }
-.tabs button {
-  border: none; background: var(--face); font: inherit; cursor: pointer; color: #000;
-  padding: 3px 12px; margin-top: 2px;
-  box-shadow: inset 1px 1px var(--hilite), inset -1px 0 var(--dark), inset -2px 0 var(--shadow);
-}
-.tabs[data-mode="signin"] button[data-mode="signin"],
-.tabs[data-mode="signup"] button[data-mode="signup"] { margin-top: 0; padding-bottom: 5px; margin-bottom: -2px; font-weight: 700; }
-.tabpage { box-shadow: var(--frame); padding: 14px 12px 12px; }
-form.forgot { box-shadow: none; padding: 0; }
-
-form { display: flex; flex-direction: column; gap: 9px; }
-.field { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: center; gap: 8px; }
-.field--name { display: none; }
-form.signup .field--name { display: grid; }
-form.forgot .field--password, form.forgot .field--name { display: none; }
-.field .input { width: 100%; }
-.label-row { display: contents; }
-.forgot-link { grid-column: 2; font-size: 11px; justify-self: end; margin-top: -4px; }
-
-.note { display: none; gap: 8px; align-items: flex-start; padding: 6px 8px; }
-.note svg { width: 24px; height: 24px; flex: none; }
-.error.on, .success.on { display: flex; }
-.error.on { animation: shake .3s steps(4, end); }
-@keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
-.success a { display: block; margin-top: 4px; font-weight: 700; }
-
-.btns { display: flex; justify-content: flex-end; gap: 6px; margin-top: 4px; }
-.submit .busy { display: none; width: 40px; height: 10px; min-width: 0; padding: 1px; }
-.submit.loading .busy { display: block; }
-.backlink { display: none; }
-form.forgot .backlink { display: inline-flex; }
-
-/* alternative sign-in */
-.alt { margin-top: 12px; }
-.alt.hide { display: none; }
-.google { width: 100%; min-height: 28px; }
-.google svg { width: 16px; height: 16px; }
-
-.fineprint { margin-top: 10px; font-size: 11px; color: #404040; }
+.right { flex: 1 1 440px; min-width: 0; background: var(--navy); color: #E3EBE9; padding: 72px 56px; display: flex; flex-direction: column; justify-content: center; gap: 36px; }
+.right .eb { color: var(--sky-light); }
+.right h2 { margin-top: 14px; font-size: 40px; color: #fff; }
+.right p { margin: 14px 0 0; font-size: 17px; line-height: 1.6; }
+.right .chk { gap: 12px; font-size: 16px; }
+.right .chk b { color: #fff; }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+.facts > div { padding: 18px; border-radius: 12px; border: 1px solid var(--navy-line); background: var(--navy-2); }
+.facts .lbl { font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--sky-light); }
+.facts .txt { margin-top: 8px; font-size: 14px; line-height: 1.7; }
 
 @media (max-width: 600px) {
-  body { flex-direction: column; }
-  .desk__icons { flex-direction: row; }
-  .field { grid-template-columns: 1fr; gap: 3px; }
-  .forgot-link { grid-column: 1; }
+  .left header, .left main { padding-left: 20px; padding-right: 20px; }
+  .split { grid-template-columns: 1fr; }
+  .right { padding: 48px 24px; }
 }
-@media (prefers-reduced-motion: reduce) { .dialog, .error.on { animation: none; } }
 </style>
 </head>
 <body>
+<div class="page">
 
-<nav class="desk__icons" aria-label="Desktop">
-  <a class="desk-icon" href="/"><svg><use href="/icons.svg#computer"/></svg><span>memsim.exe</span></a>
-  <a class="desk-icon" href="/#trace"><svg><use href="/icons.svg#doc"/></svg><span>trace.txt</span></a>
-</nav>
+<div class="left">
+  <header>
+    <a class="brand" href="/"><svg class="mark" width="34" height="34" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#0E1F1D"/><path d="M8.5 22V13.5a3.75 3.75 0 0 1 7.5 0V22M16 13.5a3.75 3.75 0 0 1 7.5 0V17" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/><circle cx="23.5" cy="22" r="2.3" fill="#F59E0B"/></svg><span>mem<b>sim</b></span></a>
+    <button type="button" style="margin-left:auto;" class="iconbtn theme-toggle" data-theme-toggle aria-label="Switch to dark mode"><svg class="i-moon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M13.5 9.5A5.5 5.5 0 0 1 6.5 2.5a5.5 5.5 0 1 0 7 7z"/></svg><svg class="i-sun" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1v1.5M8 13.5V15M1 8h1.5M13.5 8H15M3 3l1 1M12 12l1 1M3 13l1-1M12 4l1-1"/></svg></button>
+    <a href="/">← Back to site</a>
+  </header>
+  <main>
+    <div class="box">
+      <div class="eb">Console access</div>
+      <h1 id="heading" class="h" style="margin-top: 12px; font-size: 40px;">Welcome back</h1>
+      <p class="intro" id="intro">Sign in to use the Memory Agent and keep your conversations.</p>
 
-<div class="center">
-  <section class="window dialog" aria-labelledby="title">
-    <div class="title-bar">
-      <span class="title-bar__text">Log On to memsim</span>
-      <span class="title-bar__controls"><a class="tb-help" href="/#help" aria-label="Help"></a><a class="tb-close" href="/" aria-label="Close"></a></span>
-    </div>
-    <div class="banner">
-      <span class="brand__mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-      <div><b>memsim</b><small>Agent Memory Console</small></div>
-    </div>
-
-    <div class="body">
-      <div class="intro">
-        <svg aria-hidden="true"><use href="/icons.svg#key"/></svg>
-        <div><h1 id="title">Welcome back</h1><p id="subtitle">Sign in to your workspace to pick up where you left off.</p></div>
+      <div role="tablist" aria-label="Account" class="tabs">
+        <button type="button" role="tab" class="tab" data-tab="signin" aria-selected="true" aria-controls="p-signin">Sign in</button>
+        <button type="button" role="tab" class="tab" data-tab="create" aria-selected="false" aria-controls="p-create">Create account</button>
+        <button type="button" role="tab" class="tab" data-tab="forgot" aria-selected="false" aria-controls="p-forgot">Reset password</button>
       </div>
 
-      <div class="tabs" data-mode="signin" id="tabs" role="tablist">
-        <button type="button" data-mode="signin" role="tab">Sign in</button>
-        <button type="button" data-mode="signup" role="tab">Create account</button>
+      <div class="notice" id="notice" role="status" aria-live="polite"></div>
+
+      <div role="tabpanel" id="p-signin" data-panel="signin">
+        <form id="f-signin" novalidate>
+          <div class="stack"><label for="email" class="lab">Work e-mail</label><input id="email" type="email" class="field field--lg" autocomplete="email" required></div>
+          <div class="stack">
+            <div style="display: flex; justify-content: space-between; align-items: baseline;"><label for="password" class="lab">Password</label><button type="button" class="linkbtn" data-go="forgot">Forgot password?</button></div>
+            <input id="password" type="password" class="field field--lg" autocomplete="current-password" required>
+          </div>
+          <button type="submit" class="btn btn-p btn-lg" style="margin-top: 4px;">Sign in</button>
+          <p class="hint">5 wrong passwords within 15 minutes locks the account for a while.</p>
+        </form>
       </div>
 
-      <form id="form" class="tabpage" novalidate>
-        <div class="note balloon error" id="error" role="alert">
-          <svg aria-hidden="true"><use href="/icons.svg#error"/></svg><span id="errorText"></span>
-        </div>
-        <div class="note balloon success" id="success" role="status">
-          <svg aria-hidden="true"><use href="/icons.svg#info"/></svg><span id="successText"></span>
-        </div>
-        <div class="field field--name">
-          <label for="name">Name:</label>
-          <input class="input" id="name" name="name" type="text" autocomplete="name">
-        </div>
-        <div class="field">
-          <label for="email">E-mail:</label>
-          <input class="input" id="email" name="email" type="email" autocomplete="email" required>
-        </div>
-        <div class="field field--password">
-          <label for="password">Password:</label>
-          <input class="input" id="password" name="password" type="password" autocomplete="current-password" minlength="8">
-          <a class="forgot-link" href="#forgot" id="forgotLink">Forgot password?</a>
-        </div>
-        <div class="btns">
-          <button class="btn backlink" id="backLink" type="button">&lt; Back</button>
-          <button class="btn btn--primary submit" id="submit" type="submit">
-            <span class="progress95 progress95--busy busy" aria-hidden="true"><i></i></span><span id="submitText">OK</span>
-          </button>
-          <a class="btn" href="/">Cancel</a>
-        </div>
-      </form>
-
-      <div class="alt" id="alt">
-        <a class="btn google" href="/auth/google">
-          <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3 0 5.8 1.1 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3 0 5.8 1.1 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
-          Log on with Google...
-        </a>
+      <div role="tabpanel" id="p-create" data-panel="create" hidden>
+        <form id="f-create" novalidate>
+          <div class="stack"><label for="c-name" class="lab">Name</label><input id="c-name" type="text" class="field field--lg" autocomplete="name" maxlength="80" required></div>
+          <div class="stack"><label for="c-email" class="lab">Work e-mail</label><input id="c-email" type="email" class="field field--lg" autocomplete="email" required></div>
+          <div class="split">
+            <div class="stack"><label for="c-pw" class="lab">Password</label><input id="c-pw" type="password" class="field field--lg" autocomplete="new-password" minlength="8" maxlength="128" required></div>
+            <div class="stack"><label for="c-pw2" class="lab">Confirm</label><input id="c-pw2" type="password" class="field field--lg" autocomplete="new-password" required></div>
+          </div>
+          <button type="submit" class="btn btn-p btn-lg" style="margin-top: 4px;">Create free account</button>
+          <p class="hint">At least 8 characters. Your password is hashed before it's stored, never kept in plain text.</p>
+        </form>
       </div>
 
-      <p class="fineprint">Passwords are scrypt-hashed, never stored in plain text. Every sign-in is recorded in your account's activity log.</p>
+      <div role="tabpanel" id="p-forgot" data-panel="forgot" hidden>
+        <form id="f-forgot" novalidate>
+          <div class="stack"><label for="f-email" class="lab">Work e-mail</label><input id="f-email" type="email" class="field field--lg" autocomplete="email" required></div>
+          <div style="display: flex; gap: 12px;"><button type="submit" class="btn btn-p btn-lg" style="flex-grow: 1;">Send reset link</button><button type="button" class="btn btn-lg" data-go="signin">Back</button></div>
+          <p class="hint">The link works once and expires after 30 minutes.</p>
+        </form>
+      </div>
+
+      <div class="or">or</div>
+      <a href="/auth/google" class="btn btn-g btn-lg" style="width: 100%;">
+        <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3 0 5.8 1.1 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3 0 5.8 1.1 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
+        Continue with Google
+      </a>
     </div>
-  </section>
+  </main>
 </div>
 
-<script src="/desktop.js"></script>
+<aside class="right">
+  <div>
+    <div class="eb">memsim console</div>
+    <h2 class="h">Agent memory, made visible.</h2>
+    <p>Ask the Memory Agent which architecture fits your agent, and why.</p>
+  </div>
+  <div style="display: flex; flex-direction: column; gap: 16px;">
+    <div class="chk"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#FCD34D" stroke-width="2" aria-hidden="true"><path d="M4 10.5l4 4 8-8"/></svg><span><b>Memory Agent</b> recommends architectures and explains tradeoffs</span></div>
+    <div class="chk"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#FCD34D" stroke-width="2" aria-hidden="true"><path d="M4 10.5l4 4 8-8"/></svg><span><b>Saved chats</b> you can reopen or delete</span></div>
+    <div class="chk"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#FCD34D" stroke-width="2" aria-hidden="true"><path d="M4 10.5l4 4 8-8"/></svg><span><b>Signed-in devices</b> listed, so you can sign any out</span></div>
+    <div class="chk"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#FCD34D" stroke-width="2" aria-hidden="true"><path d="M4 10.5l4 4 8-8"/></svg><span><b>Your activity</b>: every sign-in and change on your account</span></div>
+  </div>
+  <div class="facts">
+    <div><div class="lbl">Security</div><div class="txt">scrypt-hashed passwords · 7-day sessions · rate limits · Google OAuth with PKCE</div></div>
+    <div><div class="lbl">Status</div><div class="txt">Memory Agent · ready<br>Accounts · ready<br>Simulator · ready</div></div>
+  </div>
+</aside>
+</div>
+
 <script>
 (() => {
-  desktop95.mountTaskbar({
-    tasks: [{ label: 'Log On to memsim', href: '/signin', icon: 'key', current: true }],
-    menu: [
-      { label: 'memsim.exe', href: '/', icon: 'computer' },
-      { label: 'trace.txt', href: '/#trace', icon: 'doc' },
-      'sep',
-      { label: 'Log on with Google...', href: '/auth/google', icon: 'globe' },
-    ],
-  });
-
-  const tabs = document.getElementById('tabs');
-  const form = document.getElementById('form');
-  const title = document.getElementById('title');
-  const subtitle = document.getElementById('subtitle');
-  const submit = document.getElementById('submit');
-  const submitText = document.getElementById('submitText');
-  const errBox = document.getElementById('error');
-  const errText = document.getElementById('errorText');
-  const okBox = document.getElementById('success');
-  const okText = document.getElementById('successText');
-  const password = document.getElementById('password');
-  let mode = 'signin'; // signin | signup | forgot
-
   const COPY = {
-    signin: ['Welcome back', 'Sign in to your workspace to pick up where you left off.', 'OK'],
-    signup: ['Create your workspace', 'A free workspace: six architectures, seven scenarios, your traces.', 'Create'],
-    forgot: ['Reset your password', "Enter your e-mail and we'll issue a single-use reset link.", 'Send link'],
+    signin: ['Welcome back', 'Sign in to use the Memory Agent and keep your conversations.'],
+    create: ['Create your account', 'Free account. Start chatting with the Memory Agent in a minute.'],
+    forgot: ['Reset your password', 'Type the e-mail you signed up with and we will send a reset link.'],
   };
+  const notice = document.getElementById('notice');
+  const ICON_BAD = '<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#B42318"/><path d="M10 5.5v5.5M10 13.5v1" stroke="#fff" stroke-width="2"/></svg>';
+  const ICON_OK = '<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#0A7A4A"/><path d="M6 10.5l3 3 5-6" fill="none" stroke="#fff" stroke-width="2"/></svg>';
 
-  function setMode(m) {
-    mode = m;
-    form.classList.toggle('signup', m === 'signup');
-    form.classList.toggle('forgot', m === 'forgot');
-    tabs.style.display = m === 'forgot' ? 'none' : '';
-    document.getElementById('alt').classList.toggle('hide', m === 'forgot');
-    if (m !== 'forgot') tabs.dataset.mode = m;
-    tabs.querySelectorAll('button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.mode === m)));
-    [title.textContent, subtitle.textContent, submitText.textContent] = COPY[m];
-    password.autocomplete = m === 'signup' ? 'new-password' : 'current-password';
-    hideNotes();
-  }
-  tabs.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
-  document.getElementById('forgotLink').addEventListener('click', (e) => { e.preventDefault(); setMode('forgot'); });
-  document.getElementById('backLink').addEventListener('click', () => setMode('signin'));
-  if (location.hash === '#create') setMode('signup');
-  addEventListener('hashchange', () => { if (location.hash === '#create') setMode('signup'); });
-
-  function showError(msg) { hideNotes(); errText.textContent = msg; void errBox.offsetWidth; errBox.classList.add('on'); }
-  function showSuccess(msg, link) {
-    hideNotes();
-    okText.textContent = msg;
+  /** kind: 'bad' | 'ok'. Text is set with textContent; only the icon is markup. */
+  function say(kind, title, text, link) {
+    const box = document.createElement('div');
+    box.className = `alert alert--${kind}`;
+    box.setAttribute('role', kind === 'bad' ? 'alert' : 'status');
+    box.innerHTML = kind === 'bad' ? ICON_BAD : ICON_OK;
+    const body = document.createElement('div');
+    const b = document.createElement('b'); b.textContent = title;
+    const t = document.createElement('div'); t.textContent = text;
+    body.append(b, t);
     if (link) {
       const a = document.createElement('a');
-      a.href = link;
-      a.textContent = 'Open your reset link';
-      okText.appendChild(a);
+      a.href = link; a.textContent = 'Open your reset link';
+      a.style.display = 'inline-block'; a.style.marginTop = '6px';
+      body.append(a);
     }
-    okBox.classList.add('on');
+    box.append(body);
+    notice.replaceChildren(box);
   }
-  function hideNotes() { errBox.classList.remove('on'); okBox.classList.remove('on'); }
+  const clear = () => notice.replaceChildren();
+
+  function show(tab) {
+    document.querySelectorAll('.tab').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === tab)));
+    document.querySelectorAll('[data-panel]').forEach((p) => { p.hidden = p.dataset.panel !== tab; });
+    [document.getElementById('heading').textContent, document.getElementById('intro').textContent] = COPY[tab];
+    clear();
+  }
+  document.addEventListener('click', (e) => {
+    const el = e.target.closest('[data-tab],[data-go]');
+    if (el) show(el.dataset.tab || el.dataset.go);
+  });
+  if (location.hash === '#create') show('create');
+  addEventListener('hashchange', () => { if (location.hash === '#create') show('create'); });
 
   // outcomes of the Google redirect come back as ?error=...
   const GOOGLE_ERRORS = {
@@ -223,7 +190,7 @@ form.forgot .backlink { display: inline-flex; }
   };
   const qs = new URLSearchParams(location.search);
   if (GOOGLE_ERRORS[qs.get('error')]) {
-    showError(GOOGLE_ERRORS[qs.get('error')]);
+    say('bad', "Couldn't sign in with Google", GOOGLE_ERRORS[qs.get('error')]);
     history.replaceState(null, '', location.pathname + location.hash);
   }
 
@@ -231,54 +198,55 @@ form.forgot .backlink { display: inline-flex; }
   fetch('/api/me').then((r) => (r.ok ? location.replace('/app/') : null)).catch(() => {});
 
   async function post(url, body) {
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    });
+    const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || 'Something went wrong. Try again.');
     return data;
   }
 
-  form.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    hideNotes();
+  const val = (id) => document.getElementById(id).value;
+  const validEmail = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
 
-    const email = document.getElementById('email').value.trim();
-    const pass = password.value;
-    const name = document.getElementById('name').value.trim();
+  function handle(formId, run) {
+    const form = document.getElementById(formId);
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      clear();
+      const btn = form.querySelector('[type="submit"]');
+      btn.disabled = true; btn.setAttribute('aria-busy', 'true');
+      try { await run(); } catch (err) { say('bad', "That didn't work", err.message); }
+      btn.disabled = false; btn.removeAttribute('aria-busy');
+    });
+  }
 
-    if (!email || !/.+@.+\..+/.test(email)) return showError('Enter a valid e-mail address.');
-    if (mode !== 'forgot' && pass.length < 8) return showError('Password must be at least 8 characters.');
-    if (mode === 'signup' && !name) return showError('Tell us your name.');
-
-    submit.disabled = true; submit.classList.add('loading');
-    try {
-      if (mode === 'forgot') {
-        const data = await post('/api/forgot', { email });
-        showSuccess(
-          data.resetLink
-            ? 'No e-mail service is configured yet, so here is your link directly:'
-            : (data.message || 'If that e-mail has an account, a reset link has been issued.'),
-          data.resetLink
-        );
-      } else if (mode === 'signup') {
-        await post('/api/signup', { email, password: pass, name });
-        location.href = '/app/';
-        return;
-      } else {
-        await post('/api/signin', { email, password: pass });
-        location.href = '/app/';
-        return;
-      }
-    } catch (err) {
-      showError(err.message);
-    }
-    submit.disabled = false; submit.classList.remove('loading');
+  handle('f-signin', async () => {
+    const email = val('email').trim();
+    if (!validEmail(email)) throw new Error('Enter a valid e-mail address.');
+    if (!val('password')) throw new Error('Enter your password.');
+    await post('/api/signin', { email, password: val('password') });
+    location.href = '/app/';
   });
 
-  setMode(mode);
+  handle('f-create', async () => {
+    const name = val('c-name').trim(), email = val('c-email').trim(), pw = val('c-pw');
+    if (!name) throw new Error('Tell us your name.');
+    if (!validEmail(email)) throw new Error('Enter a valid e-mail address.');
+    if (pw.length < 8) throw new Error('Password must be at least 8 characters.');
+    if (pw !== val('c-pw2')) throw new Error("The passwords don't match.");
+    await post('/api/signup', { name, email, password: pw });
+    location.href = '/app/';
+  });
+
+  handle('f-forgot', async () => {
+    const email = val('f-email').trim();
+    if (!validEmail(email)) throw new Error('Enter a valid e-mail address.');
+    const data = await post('/api/forgot', { email });
+    if (data.resetLink) {
+      say('ok', 'Reset link ready', 'No e-mail service is connected yet, so here is your link directly:', data.resetLink);
+    } else {
+      say('ok', 'Check your e-mail', data.message || 'If that e-mail has an account, a reset link has been sent.');
+    }
+  });
 })();
 </script>
 </body>

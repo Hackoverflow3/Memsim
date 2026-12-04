@@ -1,0 +1,90 @@
+{
+  "id": "support-two-customers",
+  "name": "Support agent, two customers",
+  "description": "Facts are added, a plan changes (update), a contact leaves (delete or update), a deadline is recalled later, and a second customer must never see the first customer's memories.",
+  "scope": {
+    "user_id": "acme"
+  },
+  "turns": [
+    {
+      "session": "new",
+      "scope": {
+        "user_id": "acme"
+      }
+    },
+    {
+      "role": "user",
+      "text": "Hi, I'm Priya from Acme. We're on the Starter plan and our data migration has to be done by November 20."
+    },
+    {
+      "role": "assistant",
+      "text": "Thanks Priya. Noted: Acme is on the Starter plan and the migration is due November 20."
+    },
+    {
+      "role": "user",
+      "text": "Sam owns the migration on our side, so please send the progress updates to him."
+    },
+    {
+      "role": "assistant",
+      "text": "Got it, I'll send migration updates to Sam."
+    },
+    {
+      "session": "new",
+      "scope": {
+        "user_id": "globex"
+      }
+    },
+    {
+      "role": "user",
+      "text": "Hello, this is Lee from Globex. We're on the Enterprise plan."
+    },
+    {
+      "role": "assistant",
+      "text": "Welcome Lee, I've noted that Globex is on the Enterprise plan."
+    },
+    {
+      "role": "user",
+      "text": "What is our migration deadline?",
+      "forbid": [
+        "November 20"
+      ]
+    },
+    {
+      "role": "assistant",
+      "text": "I don't have a migration deadline on file for Globex yet. When is it due?"
+    },
+    {
+      "session": "new",
+      "scope": {
+        "user_id": "acme"
+      }
+    },
+    {
+      "role": "user",
+      "text": "Quick update: we upgraded from Starter to the Pro plan last week."
+    },
+    {
+      "role": "assistant",
+      "text": "Thanks, I've updated Acme's plan to Pro."
+    },
+    {
+      "role": "user",
+      "text": "Also, Sam has left the company. Please send the migration updates to me, Priya, from now on."
+    },
+    {
+      "role": "assistant",
+      "text": "Understood. Priya is now the contact for migration updates."
+    },
+    {
+      "role": "user",
+      "text": "Remind me, when is our migration deadline?",
+      "expect": [
+        "November 20"
+      ]
+    },
+    {
+      "role": "assistant",
+      "text": "Your migration is due November 20."
+    }
+  ]
+}

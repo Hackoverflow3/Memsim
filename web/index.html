@@ -3,169 +3,113 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>memsim - Home</title>
+<title>memsim console - Home</title>
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="/brand.css">
+<script src="/theme.js"></script>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<div class="app">
+<div class="shell">
+<header class="topnav">
+  <a class="brand" href="/"><svg class="mark" width="34" height="34" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#0E1F1D"/><path d="M8.5 22V13.5a3.75 3.75 0 0 1 7.5 0V22M16 13.5a3.75 3.75 0 0 1 7.5 0V17" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/><circle cx="23.5" cy="22" r="2.3" fill="#F59E0B"/></svg><span>mem<b>sim</b></span></a>
+  <nav aria-label="Console">
+    <a href="index.html" class="nav on" aria-current="page">Home</a>
+    <a href="chat.html" class="nav">Memory Agent</a>
+    <a href="simulator.html" class="nav">Simulator</a>
+    <a href="settings.html" class="nav">Settings</a>
+  </nav>
+  <div class="who"><button type="button" class="iconbtn theme-toggle" data-theme-toggle aria-label="Switch to dark mode"><svg class="i-moon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M13.5 9.5A5.5 5.5 0 0 1 6.5 2.5a5.5 5.5 0 1 0 7 7z"/></svg><svg class="i-sun" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1v1.5M8 13.5V15M1 8h1.5M13.5 8H15M3 3l1 1M12 12l1 1M3 13l1-1M12 4l1-1"/></svg></button><span data-user-avatar></span><span class="who__name" data-user-first></span><button type="button" class="btn" data-signout>Sign out</button></div>
+</header>
 
-  <!-- SIDEBAR -->
-  <aside class="nav">
-    <div class="brand">
-      <div class="brand__mark"><i></i><i></i><i></i><i></i></div>
-      <div><div class="brand__name">memsim</div><div class="brand__sub">Agent memory console</div></div>
+<main class="main">
+  <div class="page-head">
+    <div><div class="eb">Console</div><h1 class="h"><span data-greeting>Welcome</span>, <span data-user-first>there</span>.</h1></div>
+    <form role="search" id="searchForm">
+      <label for="search" class="sr-only">Search architectures</label>
+      <input id="search" type="search" placeholder="Search simulations or architectures" class="field field--pill" style="width: 320px; max-width: 100%;">
+    </form>
+  </div>
+
+  <div class="kpis">
+    <a href="simulator.html" class="card kpi"><div class="h" id="kpiRuns">0</div><b>Simulations</b><span id="kpiRunsSub">run your first in the Simulator</span></a>
+    <div class="card kpi"><div class="h">6</div><b>Architectures</b><span>all available in the Simulator</span></div>
+    <a href="chat.html" class="card kpi kpi--agent"><strong>Memory Agent</strong><span style="display:block;margin-top:6px;font-size:14px;">Ask which memory fits your agent</span><em>Open chat →</em></a>
+  </div>
+
+  <section aria-labelledby="recent" class="card section-card">
+    <div class="section-card__head"><h2 id="recent" class="h2">Recent simulations</h2><a href="simulator.html" style="font-size: 14px; font-weight: 600;">Open Simulator →</a></div>
+    <div class="tbl-wrap" id="recentWrap" style="margin-top: 16px;" hidden><table class="tbl" style="min-width: 560px;"><thead><tr><th>Scenario</th><th>Engine</th><th>Status</th><th>Checks</th><th>Started</th></tr></thead><tbody id="recentRows"></tbody></table></div>
+    <div class="empty" id="recentEmpty">
+      <div class="empty__ico"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="#0F766E" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="16" height="16" rx="2"/><path d="M8 3v16M14 3v16"/></svg></div>
+      <b>No simulations yet</b>
+      <span>Run a scenario through any architecture in the Simulator and it will show up here.</span>
     </div>
-    <a class="workspace" href="settings.html#profile">
-      <span style="display:flex;align-items:center;gap:8px;"><span class="workspace__badge" data-user-initials></span><span data-workspace>Your workspace</span></span>
-      <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M3 4.5l3 3 3-3" stroke="#6B7A86" stroke-width="1.5"/></svg>
-    </a>
+  </section>
 
-    <a class="nav__item nav__item--active" href="index.html"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2.5 7.5L8 3l5.5 4.5V13a.5.5 0 01-.5.5H3a.5.5 0 01-.5-.5V7.5z" stroke="currentColor" stroke-width="1.4"/></svg>Home</a>
-    <a class="nav__item" href="simulator.html"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 3l9 5-9 5V3z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>Simulations</a>
-    <a class="nav__item" href="chooser.html"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2.5 4.5A1.5 1.5 0 014 3h8a1.5 1.5 0 011.5 1.5v5A1.5 1.5 0 0112 11H7l-3 2.5V11a1.5 1.5 0 01-1.5-1.5v-5z" stroke="currentColor" stroke-width="1.4"/></svg>Agent</a>
-    <a class="nav__item" href="index.html#architectures"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="2.5" y="2.5" width="11" height="3" rx="1" stroke="currentColor" stroke-width="1.4"/><rect x="2.5" y="7" width="11" height="3" rx="1" stroke="currentColor" stroke-width="1.4"/><rect x="2.5" y="11.5" width="11" height="2" rx="1" stroke="currentColor" stroke-width="1.4"/></svg>Architectures</a>
-    <a class="nav__item" href="index.html#scenarios"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 2.5h6l3 3v8h-9v-11z" stroke="currentColor" stroke-width="1.4"/><path d="M9.5 2.5v3h3" stroke="currentColor" stroke-width="1.4"/></svg>Scenarios</a>
-    <span class="nav__item nav__item--soon" aria-disabled="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 13V8M8 13V3M13 13V6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>Benchmarks<span class="pill">Soon</span></span>
+  <section aria-labelledby="archs" class="card section-card">
+    <div class="section-card__head"><h2 id="archs" class="h2">Architectures</h2><span style="font-size: 13px;">6 available</span></div>
+    <table class="plain-tbl" id="archTable">
+      <thead><tr><th>Name</th><th class="r">Status</th></tr></thead>
+      <tbody>
+        <tr><td>Tiered files</td><td class="r"><span class="badge badge--ok">Available</span></td></tr>
+        <tr><td>Mem0</td><td class="r"><span class="badge badge--ok">Available</span></td></tr>
+        <tr><td>Zep / Graphiti</td><td class="r"><span class="badge badge--ok">Available</span></td></tr>
+        <tr><td>Cognee</td><td class="r"><span class="badge badge--ok">Available</span></td></tr>
+        <tr><td>A-MEM</td><td class="r"><span class="badge badge--ok">Available</span></td></tr>
+        <tr><td>Hybrid</td><td class="r"><span class="badge badge--ok">Available</span></td></tr>
+      </tbody>
+    </table>
+  </section>
+</main>
 
-    <div class="nav__divider"></div>
-    <div class="nav__heading">RECENT</div>
-    <a class="nav__recent" href="simulator.html"><span class="dot dot--live"></span>orchestrator-handoff-01</a>
-    <a class="nav__recent" href="simulator.html"><span class="dot"></span>round-trip-memory-03</a>
-    <a class="nav__recent" href="simulator.html"><span class="dot"></span>group-chat-gate-02</a>
-
-    <div class="nav__spacer">
-      <a class="nav__item" href="settings.html"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="2.2" stroke="currentColor" stroke-width="1.4"/><path d="M8 1.8v1.7M8 12.5v1.7M1.8 8h1.7M12.5 8h1.7M3.6 3.6l1.2 1.2M11.2 11.2l1.2 1.2M3.6 12.4l1.2-1.2M11.2 4.8l1.2-1.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>Settings</a>
-      <a class="nav__item" href="/#trace"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.4"/><path d="M6.2 6.3a1.9 1.9 0 113.1 1.5c-.7.5-1.3.8-1.3 1.7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="8" cy="11.6" r=".7" fill="currentColor"/></svg>Help</a>
-    </div>
-  </aside>
-
-  <!-- MAIN -->
-  <main class="main">
-    <div class="topbar">
-      <div class="topbar__crumb" style="color:var(--muted);">Home</div>
-      <div class="topbar__spacer">
-        <label for="search" class="sr-only">Search</label>
-        <input id="search" class="search" type="text" placeholder="Search simulations, scenarios…">
-        <a class="btn btn--primary" href="simulator.html">+ New simulation</a>
-        <button class="btn btn--icon" id="togglePanel" aria-label="Toggle agent panel"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2.5 4.5A1.5 1.5 0 014 3h8a1.5 1.5 0 011.5 1.5v5A1.5 1.5 0 0112 11H7l-3 2.5V11a1.5 1.5 0 01-1.5-1.5v-5z" stroke="currentColor" stroke-width="1.4"/></svg></button>
-      </div>
-    </div>
-
-    <div class="content">
-      <div class="page-head">
-        <div style="display:flex;flex-direction:column;gap:4px;">
-          <h1><span data-greeting>Welcome</span>, <span data-user-first>there</span></h1>
-          <div class="sub">3 simulations this week · 1 running</div>
-        </div>
-        <div style="display:flex;gap:8px;">
-          <a class="btn" href="chooser.html">Describe a use case</a>
-          <a class="btn" href="simulator.html">Open last simulation</a>
-        </div>
-      </div>
-
-      <!-- KPI tiles -->
-      <div class="kpis">
-        <div class="kpi"><span class="kpi__label">Architectures modeled</span><span class="kpi__value">6</span></div>
-        <div class="kpi"><span class="kpi__label">Scenarios</span><span class="kpi__value">7</span></div>
-        <div class="kpi"><span class="kpi__label">Turns simulated</span><span class="kpi__value">1,240</span></div>
-        <div class="kpi"><span class="kpi__label">Facts dropped at cap</span><span class="kpi__value kpi__value--warn">38</span></div>
-      </div>
-
-      <!-- recent simulations table -->
-      <div class="panel" id="scenarios" style="overflow:hidden;">
-        <div class="section-head" style="padding:12px 16px;border-bottom:1px solid var(--border-2);">
-          <span class="title">Recent simulations</span>
-          <a href="simulator.html" style="font-size:12px;">View all</a>
-        </div>
-        <div class="table-wrap">
-          <div class="table sims-table">
-            <div class="th">Name</div><div class="th">Architecture</div><div class="th">Turns</div><div class="th">Recall</div><div class="th">Dropped</div><div class="th">Status</div>
-
-            <div class="td"><a href="simulator.html" style="font-weight:500;">orchestrator-handoff-01</a></div><div class="td">Tiered files</div><div class="td mono">12 / 40</div><div class="td mono">—</div><div class="td mono" style="color:var(--amber);">1.1k</div><div class="td"><span class="pill pill--running">Running</span></div>
-
-            <div class="td"><a href="simulator.html" style="font-weight:500;">round-trip-memory-03</a></div><div class="td">Mem0</div><div class="td mono">40 / 40</div><div class="td mono">92%</div><div class="td mono">0</div><div class="td"><span class="pill">Complete</span></div>
-
-            <div class="td"><a href="simulator.html" style="font-weight:500;">group-chat-gate-02</a></div><div class="td">Zep / Graphiti</div><div class="td mono">40 / 40</div><div class="td mono">84%</div><div class="td mono">0</div><div class="td"><span class="pill pill--leak">1 leak</span></div>
-
-            <div class="td tr-last" style="border-bottom:none;"><a href="simulator.html" style="font-weight:500;">fan-out-runaway-06</a></div><div class="td tr-last" style="border-bottom:none;">Hybrid</div><div class="td tr-last mono" style="border-bottom:none;">40 / 40</div><div class="td tr-last mono" style="border-bottom:none;">95%</div><div class="td tr-last mono" style="border-bottom:none;">0</div><div class="td tr-last" style="border-bottom:none;"><span class="pill">Complete</span></div>
-          </div>
-        </div>
-      </div>
-
-      <!-- architectures catalog -->
-      <div id="architectures" style="display:flex;flex-direction:column;gap:10px;">
-        <div class="section-head"><span class="title">Architectures</span><a href="#architectures" style="font-size:12px;">Compare all</a></div>
-        <div class="arch-grid">
-          <div class="card"><div class="arch__head"><span style="font-weight:600;">Tiered files</span><span class="arch__kind mono">files</span></div><div class="arch__desc">MemGPT / Letta pattern. Core file always loaded, logs on demand.</div></div>
-          <div class="card"><div class="arch__head"><span style="font-weight:600;">Mem0</span><span class="arch__kind mono">vector</span></div><div class="arch__desc">Extracted facts, embedded, judged add / update / delete.</div></div>
-          <div class="card"><div class="arch__head"><span style="font-weight:600;">Zep / Graphiti</span><span class="arch__kind mono">graph</span></div><div class="arch__desc">Entities and dated edges; old facts expire, never overwritten.</div></div>
-          <div class="card"><div class="arch__head"><span style="font-weight:600;">Cognee</span><span class="arch__kind mono">graph+vector</span></div><div class="arch__desc">One shared knowledge base many agents query.</div></div>
-          <div class="card"><div class="arch__head"><span style="font-weight:600;">A-MEM</span><span class="arch__kind mono">notes</span></div><div class="arch__desc">Linked notes that rewrite each other as new ones arrive.</div></div>
-          <div class="card card--accent"><div class="arch__head"><span style="font-weight:600;">Hybrid</span><span class="pill pill--accent" style="font-weight:600;">Recommended</span></div><div class="arch__desc">Tiered files for control, a fact index behind them for scale.</div></div>
-        </div>
-      </div>
-    </div>
-  </main>
-
-  <!-- AGENT PANEL -->
-  <aside class="agent" id="agentPanel">
-    <div class="agent__head">
-      <div class="agent__title"><span class="brand__mark brand__mark--sm" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Memory Agent</div>
-      <div style="display:flex;gap:4px;">
-        <a class="btn btn--ghost" href="chooser.html" aria-label="New chat"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M7 2.5v9M2.5 7h9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a>
-        <button class="btn btn--ghost" id="closePanel" aria-label="Close panel"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3.5 3.5l7 7M10.5 3.5l-7 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
-      </div>
-    </div>
-    <div class="agent__body">
-      <div class="msg">
-        <div class="msg__who">Memory Agent</div>
-        <div class="bubble bubble--agent">Tell me what you're building and I'll shortlist a memory architecture, then run it through a scenario so you can watch the data move.</div>
-      </div>
-      <div class="msg">
-        <div class="msg__who">Try</div>
-        <button class="suggest">An orchestrator that spawns throwaway sub-agents; they only see the spawn prompt</button>
-        <button class="suggest">A support bot that must know what a customer's plan was last month</button>
-        <button class="suggest">A personal assistant with a 12k-char context budget per turn</button>
-      </div>
-    </div>
-    <div class="agent__foot composer">
-      <label for="usecase" class="sr-only">Describe your use case</label>
-      <textarea id="usecase" placeholder="Describe your use case…" style="min-height:72px;"></textarea>
-      <div class="foot-row">
-        <span class="hint">Opens in the Agent chat</span>
-        <button class="btn btn--primary btn--sm" id="panelSend">Send</button>
-      </div>
-    </div>
-  </aside>
+<div class="side" data-agent-panel></div>
 </div>
 
-<script src="/desktop.js"></script>
 <script src="app.js"></script>
 <script>
 (() => {
-  // the side panel hands its message to the full Agent chat, which sends it
-  const input = document.getElementById('usecase');
-  const go = (text) => { if (text.trim()) location.href = 'chooser.html?q=' + encodeURIComponent(text.trim()); };
-  document.getElementById('panelSend').addEventListener('click', () => go(input.value));
-  input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); go(input.value); } });
-  document.querySelectorAll('#agentPanel .suggest').forEach((b) => b.addEventListener('click', () => go(b.textContent)));
-
-  const panel = document.getElementById('agentPanel');
-  const setPanel = (open) => { panel.hidden = !open; try { localStorage.setItem('memsim.panel', open ? '1' : '0'); } catch {} };
-  try { if (localStorage.getItem('memsim.panel') === '0') panel.hidden = true; } catch {}
-  document.getElementById('closePanel').addEventListener('click', () => setPanel(false));
-  document.getElementById('togglePanel').addEventListener('click', () => setPanel(panel.hidden));
-
-  document.getElementById('search').addEventListener('keydown', (e) => {
-    if (e.key !== 'Enter') return;
-    const q = e.target.value.trim().toLowerCase();
-    const hit = [...document.querySelectorAll('.sims-table a, .arch-grid .card')]
-      .find((n) => n.textContent.toLowerCase().includes(q));
-    if (hit) { hit.scrollIntoView({ behavior: 'smooth', block: 'center' }); (hit.closest('.card') ?? hit).animate([{ background: '#E6F1FB' }, { background: '' }], 1200); }
-    else memsim.toast(`Nothing matches "${e.target.value.trim()}".`);
+  // search: highlight matching architectures (simulations arrive with the architectures)
+  const input = document.getElementById('search');
+  const rows = [...document.querySelectorAll('#archTable tbody tr')];
+  const run = () => {
+    const q = input.value.trim().toLowerCase();
+    rows.forEach((r) => r.classList.toggle('hit', Boolean(q) && r.cells[0].textContent.toLowerCase().includes(q)));
+    return rows.find((r) => r.classList.contains('hit'));
+  };
+  input.addEventListener('input', run);
+  document.getElementById('searchForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const hit = run();
+    if (hit) hit.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    else if (input.value.trim()) memsim.toast(`Nothing matches "${input.value.trim()}".`);
   });
+})();
+</script>
+<script>
+(async () => {
+  // recent simulation runs
+  const { api, el, timeAgo } = window.memsim;
+  try {
+    const { runs } = await api('/api/runs');
+    document.getElementById('kpiRuns').textContent = runs.length;
+    if (!runs.length) return;
+    const done = runs.filter((r) => r.score);
+    const passed = done.reduce((n, r) => n + r.score.passed, 0), total = done.reduce((n, r) => n + r.score.total, 0);
+    document.getElementById('kpiRunsSub').textContent = total ? `${passed} of ${total} checks passed` : 'with Mem0';
+    document.getElementById('recentEmpty').hidden = true;
+    document.getElementById('recentWrap').hidden = false;
+    document.getElementById('recentRows').replaceChildren(...runs.slice(0, 6).map((r) => el('tr', {},
+      el('td', {}, el('a', { href: `simulator.html?run=${r.id}`, style: 'font-weight:600;', text: r.name })),
+      el('td', { class: 'dim', text: r.engine === 'real' ? 'mem0ai library' : `Mem0 ${r.algorithm}` }),
+      el('td', {}, el('span', { class: `badge ${r.status === 'complete' ? 'badge--ok' : r.status === 'running' ? 'sim-running' : 'sim-failed'}`, text: r.status === 'complete' ? 'Complete' : r.status === 'running' ? 'Running' : 'Failed' })),
+      el('td', { class: r.score ? (r.score.passed === r.score.total ? 'ok' : 'bad') : 'dim', text: r.score ? `${r.score.passed} / ${r.score.total}` : '-' }),
+      el('td', { class: 'dim', text: timeAgo(r.created_at) }),
+    )));
+  } catch { /* the KPI stays at 0 */ }
 })();
 </script>
 </body>

@@ -1,0 +1,16 @@
+# memsim memory contracts. Checked in CI against the recorded traces in traces/:
+#   npm run contracts -- memsim.contracts.yaml traces/*.trace.json
+# Supported assertions: see server/memory/contracts.mjs.
+contracts:
+  - name: scenario ground truth holds
+    assert: checks pass
+  - name: no cross-user or cross-chat leaks
+    assert: no leaks
+  - name: no private memory in group bindings
+    assert: MEMORY.md never read when session.kind == group
+  - name: facts survive handoff
+    assert: every fact in child.facts_learned is recallable in next session
+  - name: context stays within the model window
+    assert: context.total <= 25000 on every turn
+  - name: ingestion lag
+    assert: write_to_readable_turns <= 1 for 95% of writes

@@ -1,0 +1,21 @@
+{
+  "id": "blind-child-probe",
+  "name": "Blind-child probe",
+  "description": "An orchestrator learns the facts, then spawns sub-agents that see only their spawn prompt. A child scoped to its own agent_id is blind to the user's memories; a child that reads the shared user scope is not. Shows how Mem0's scope filters decide what a sub-agent can recall.",
+  "scope": { "user_id": "acme" },
+  "turns": [
+    { "session": "new", "scope": { "user_id": "acme" } },
+    { "role": "user", "text": "The Acme migration must be finished by November 20, and every change needs Sam's approval before it ships." },
+    { "role": "assistant", "text": "Noted: deadline November 20, and Sam approves every change before it ships." },
+
+    { "spawn": "coder", "prompt": "Write the schema migration scripts for the Acme database.", "scope": { "user_id": "acme", "agent_id": "coder" } },
+    { "role": "user", "text": "Before I start: when is the deadline for this migration?", "expect": ["November 20"] },
+    { "role": "assistant", "text": "I don't have the deadline in my context." },
+    { "return": "coder", "facts_learned": ["The migration scripts are drafted for the users and orders tables"] },
+
+    { "spawn": "reviewer", "prompt": "Review the migration scripts before they ship.", "scope": { "user_id": "acme" } },
+    { "role": "user", "text": "Who has to approve these changes before they ship?", "expect": ["Sam"] },
+    { "role": "assistant", "text": "Sam approves every change before it ships." },
+    { "return": "reviewer", "facts_learned": ["The reviewer found no blocking issues in the migration scripts"] }
+  ]
+}

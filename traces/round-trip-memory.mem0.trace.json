@@ -1,0 +1,593 @@
+{
+ "format": "memsim-trace/1",
+ "run": {
+  "id": "1be3f0cb-f5a9-4a8f-a532-6c1ba5248294",
+  "name": "Round-trip memory",
+  "producer": "simulator",
+  "architecture": "mem0",
+  "scenario": "round-trip-memory",
+  "status": "complete",
+  "created_at": "2026-11-25T19:58:36.255Z",
+  "snapshot_uri": null,
+  "meta": {
+   "engine": "simulated",
+   "options": {
+    "engine": "simulated",
+    "algorithm": "v3",
+    "embedder": "semantic",
+    "model": "claude-opus-5-5"
+   },
+   "budget": {
+    "system": 150,
+    "cap": null
+   },
+   "llm_calls": 5,
+   "memories": 4,
+   "truncations": 0,
+   "checks": [
+    {
+     "turn": 5,
+     "kind": "expect",
+     "text": "EU-West",
+     "pass": true,
+     "source": "memory"
+    },
+    {
+     "turn": 7,
+     "kind": "expect",
+     "text": "2 TB",
+     "pass": true,
+     "source": "memory"
+    }
+   ],
+   "score": {
+    "passed": 2,
+    "total": 2
+   }
+  }
+ },
+ "events": [
+  {
+   "seq": 0,
+   "t": 0.1,
+   "turn": 0,
+   "type": "session",
+   "payload": {
+    "kind": "new",
+    "scope": {
+     "user_id": "acme"
+    }
+   }
+  },
+  {
+   "seq": 1,
+   "t": 1.1,
+   "turn": 1,
+   "type": "turn",
+   "payload": {
+    "role": "user",
+    "text": "Please research which hosting regions our vendor supports for the Acme rollout.",
+    "tokens": 20,
+    "scope": {
+     "user_id": "acme"
+    }
+   }
+  },
+  {
+   "seq": 2,
+   "t": 1.2,
+   "turn": 1,
+   "type": "read",
+   "payload": {
+    "architecture": "mem0",
+    "algorithm": "v3",
+    "query": "Please research which hosting regions our vendor supports for the Acme rollout.",
+    "scope": {
+     "user_id": "acme"
+    },
+    "hits": [],
+    "tokens": 0,
+    "context": {
+     "system": 150,
+     "memory": 0,
+     "conversation": 20,
+     "total": 170,
+     "cap": null
+    }
+   }
+  },
+  {
+   "seq": 3,
+   "t": 2.1,
+   "turn": 2,
+   "type": "turn",
+   "payload": {
+    "role": "assistant",
+    "text": "I'll send a researcher to check the vendor's regions.",
+    "tokens": 14,
+    "scope": {
+     "user_id": "acme"
+    }
+   }
+  },
+  {
+   "seq": 4,
+   "t": 2.2,
+   "turn": 2,
+   "type": "extract",
+   "payload": {
+    "architecture": "mem0",
+    "algorithm": "v3",
+    "facts": [
+     "The user is working on an Acme rollout with an outside vendor. As of 2026-11-25, the user asked for research into which hosting regions that vendor supports for the rollout.",
+     "On 2026-11-25, the user was told a researcher would be sent to check which hosting regions the vendor for the Acme rollout supports. The results were still pending at that point."
+    ],
+    "existing_shown": 0,
+    "duplicates": 0,
+    "scope": {
+     "user_id": "acme"
+    }
+   }
+  },
+  {
+   "seq": 5,
+   "t": 2.3,
+   "turn": 2,
+   "type": "write",
+   "payload": {
+    "architecture": "mem0",
+    "algorithm": "v3",
+    "op": "add",
+    "memory_id": "m1",
+    "text": "The user is working on an Acme rollout with an outside vendor. As of 2026-11-25, the user asked for research into which hosting regions that vendor supports for the rollout.",
+    "attributed_to": "user",
+    "linked_to": [],
+    "entities": [
+     "Acme",
+     "2026-11-25"
+    ],
+    "scope": {
+     "user_id": "acme"
+    },
+    "chars": 173,
+    "store_size": 1
+   }
+  },
+  {
+   "seq": 6,
+   "t": 2.4,
+   "turn": 2,
+   "type": "write",
+   "payload": {
+    "architecture": "mem0",
+    "algorithm": "v3",
+    "op": "add",
+    "memory_id": "m2",
+    "text": "On 2026-11-25, the user was told a researcher would be sent to check which hosting regions the vendor for the Acme rollout supports. The results were still pending at that point.",
+    "attributed_to": "assistant",
+    "linked_to": [],
+    "entities": [
+     "On 2026-11-25",
+     "Acme",
+     "2026-11-25"
+    ],
+    "scope": {
+     "user_id": "acme"
+    },
+    "chars": 178,
+    "store_size": 2
+   }
+  },
+  {
+   "seq": 7,
+   "t": 2.5,
+   "turn": 2,
+   "type": "spawn",
+   "payload": {
+    "child": "researcher",
+    "prompt": "Find which hosting regions the vendor supports and any limits.",
+    "parent_scope": {
+     "user_id": "acme"
+    },
+    "scope": {
+     "user_id": "acme",
+     "agent_id": "researcher"
+    }
+   }
+  },
+  {
+   "seq": 8,
+   "t": 3.1,
+   "turn": 3,
+   "type": "turn",
+   "payload": {
+    "role": "user",
+    "text": "Vendor docs say: EU-West and US-East are supported; Asia-Pacific is in beta with a 2 TB storage cap.",
+    "tokens": 25,
+    "scope": {
+     "user_id": "acme",
+     "agent_id": "researcher"
+    }
+   }
+  },
+  {
+   "seq": 9,
+   "t": 3.2,
+   "turn": 3,
+   "type": "read",
+   "payload": {
+    "architecture": "mem0",
+    "algorithm": "v3",
+    "query": "Vendor docs say: EU-West and US-East are supported; Asia-Pacific is in beta with a 2 TB storage cap.",
+    "scope": {
+     "user_id": "acme",
+     "agent_id": "researcher"
+    },
+    "hits": [],
+    "tokens": 0,
+    "context": {
+     "system": 150,
+     "memory": 0,
+     "conversation": 41,
+     "total": 191,
+     "cap": null
+    }
+   }
+  },
+  {
+   "seq": 10,
+   "t": 4.1,
+   "turn": 4,
+   "type": "turn",
+   "payload": {
+    "role": "assistant",
+    "text": "Recorded: EU-West and US-East supported, Asia-Pacific beta with a 2 TB cap.",
+    "tokens": 19,
+    "scope": {
+     "user_id": "acme",
+     "agent_id": "researcher"
+    }
+   }
+  },
+  {
+   "seq": 11,
+   "t": 4.2,
+   "turn": 4,
+   "type": "extract",
+   "payload": {
+    "architecture": "mem0",
+    "algorithm": "v3",
+    "facts": [
+     "According to vendor documentation the user shared, the vendor's service fully supports the EU-West and US-East regions. Asia-Pacific is still in beta and has a 2 TB storage cap."
+    ],
+    "existing_shown": 0,
+    "duplicates": 0,
+    "scope": {
+     "user_id": "acme",
+     "agent_id": "researcher"
+    }
+   }
+  },
+  {
+   "seq": 12,
+   "t": 4.3,
+   "turn": 4,
+   "type": "write",
+   "payload": {
+    "architecture": "mem0",
+    "algorithm": "v3",
+    "op": "add",
+    "memory_id": "m3",
+    "text": "According to vendor documentation the user shared, the vendor's service fully supports the EU-West and US-East regions. Asia-Pacific is still in beta and has a 2 TB storage cap.",
+    "attributed_to": "user",
+    "linked_to": [],
+    "entities": [
+     "According",
+     "EU-West",
+     "US-East",
+     "Asia-Pacific"
+    ],
+    "scope": {
+     "user_id": "acme",
+     "agent_id": "researcher"
+    },
+    "chars": 177,
+    "store_size": 3
+   }
+  },
+  {
+   "seq": 13,
+   "t": 4.4,
+   "turn": 4,
+   "type": "return",
+   "payload": {
+    "child": "researcher",
+    "facts_learned": [
+     "The vendor supports the EU-West and US-East regions",
+     "Asia-Pacific is in beta with a 2 TB storage cap"
+    ],
+    "scope": {
+     "user_id": "acme"
+    }
+   }
+  },
+  {
+   "seq": 14,
+   "t": 4.5,
+   "turn": 4,
+   "type": "extract",
+   "payload": {
+    "architecture": "mem0",
+    "algorithm": "v3",
+    "facts": [
+     "On 2026-11-25, the researcher sub-agent finished checking hosting regions for the vendor on the Acme rollout. It found that the vendor fully supports EU-West and US-East, while Asia-Pacific is still in beta with a 2 TB storage cap. This matches the vendor documentation the user shared."
+    ],
+    "existing_shown": 3,
+    "duplicates": 0,
+    "scope": {
+     "user_id": "acme"
+    }
+   }
+  },
+  {
+   "seq": 15,
+   "t": 4.6,
+   "turn": 4,
+   "type": "write",
+   "payload": {
+    "architecture": "mem0",
+    "algorithm": "v3",
+    "op": "add",
+    "memory_id": "m4",
+    "text": "On 2026-11-25, the researcher sub-agent finished checking hosting regions for the vendor on the Acme rollout. It found that the vendor fully supports EU-West and US-East, while Asia-Pacific is still in beta with a 2 TB storage cap. This matches the vendor documentation the user shared.",
+    "attributed_to": "assistant",
+    "linked_to": [
+     "m3",
+     "m2",
+     "m1"
+    ],
+    "entities": [
+     "On 2026-11-25",
+     "Acme",
+     "EU-West",
+     "US-East",
+     "Asia-Pacific",
+     "2026-11-25"
+    ],
+    "scope": {
+     "user_id": "acme"
+    },
+    "chars": 286,
+    "store_size": 4
+   }
+  },
+  {
+   "seq": 16,
+   "t": 4.7,
+   "turn": 4,
+   "type": "session",
+   "payload": {
+    "kind": "new",
+    "scope": {
+     "user_id": "acme"
+    }
+   }
+  },
+  {
+   "seq": 17,
+   "t": 5.1,
+   "turn": 5,
+   "type": "turn",
+   "payload": {
+    "role": "user",
+    "text": "Which hosting regions does the vendor support?",
+    "tokens": 12,
+    "scope": {
+     "user_id": "acme"
+    }
+   }
+  },
+  {
+   "seq": 18,
+   "t": 5.2,
+   "turn": 5,
+   "type": "read",
+   "payload": {
+    "architecture": "mem0",
+    "algorithm": "v3",
+    "query": "Which hosting regions does the vendor support?",
+    "scope": {
+     "user_id": "acme"
+    },
+    "hits": [
+     {
+      "id": "m1",
+      "text": "The user is working on an Acme rollout with an outside vendor. As of 2026-11-25, the user asked for research into which hosting regions that vendor supports for the rollout.",
+      "score": 0.326,
+      "parts": {
+       "semantic": 0.627,
+       "bm25": 0.024,
+       "entity": 0
+      }
+     },
+     {
+      "id": "m4",
+      "text": "On 2026-11-25, the researcher sub-agent finished checking hosting regions for the vendor on the Acme rollout. It found that the vendor fully supports EU-West and US-East, while Asia-Pacific is still in beta with a 2 TB storage cap. This matches the vendor documentation the user shared.",
+      "score": 0.322,
+      "parts": {
+       "semantic": 0.623,
+       "bm25": 0.021,
+       "entity": 0
+      }
+     },
+     {
+      "id": "m3",
+      "text": "According to vendor documentation the user shared, the vendor's service fully supports the EU-West and US-East regions. Asia-Pacific is still in beta and has a 2 TB storage cap.",
+      "score": 0.303,
+      "parts": {
+       "semantic": 0.588,
+       "bm25": 0.018,
+       "entity": 0
+      }
+     },
+     {
+      "id": "m2",
+      "text": "On 2026-11-25, the user was told a researcher would be sent to check which hosting regions the vendor for the Acme rollout supports. The results were still pending at that point.",
+      "score": 0.294,
+      "parts": {
+       "semantic": 0.564,
+       "bm25": 0.023,
+       "entity": 0
+      }
+     }
+    ],
+    "tokens": 206,
+    "context": {
+     "system": 150,
+     "memory": 206,
+     "conversation": 12,
+     "total": 368,
+     "cap": null
+    }
+   }
+  },
+  {
+   "seq": 19,
+   "t": 6.1,
+   "turn": 6,
+   "type": "turn",
+   "payload": {
+    "role": "assistant",
+    "text": "EU-West and US-East, with Asia-Pacific in beta.",
+    "tokens": 12,
+    "scope": {
+     "user_id": "acme"
+    }
+   }
+  },
+  {
+   "seq": 20,
+   "t": 6.2,
+   "turn": 6,
+   "type": "extract",
+   "payload": {
+    "architecture": "mem0",
+    "algorithm": "v3",
+    "facts": [],
+    "existing_shown": 4,
+    "duplicates": 0,
+    "scope": {
+     "user_id": "acme"
+    }
+   }
+  },
+  {
+   "seq": 21,
+   "t": 7.1,
+   "turn": 7,
+   "type": "turn",
+   "payload": {
+    "role": "user",
+    "text": "Is there a storage limit in Asia-Pacific?",
+    "tokens": 11,
+    "scope": {
+     "user_id": "acme"
+    }
+   }
+  },
+  {
+   "seq": 22,
+   "t": 7.2,
+   "turn": 7,
+   "type": "read",
+   "payload": {
+    "architecture": "mem0",
+    "algorithm": "v3",
+    "query": "Is there a storage limit in Asia-Pacific?",
+    "scope": {
+     "user_id": "acme"
+    },
+    "hits": [
+     {
+      "id": "m3",
+      "text": "According to vendor documentation the user shared, the vendor's service fully supports the EU-West and US-East regions. Asia-Pacific is still in beta and has a 2 TB storage cap.",
+      "score": 0.513,
+      "parts": {
+       "semantic": 0.731,
+       "bm25": 0.051,
+       "entity": 0.5
+      }
+     },
+     {
+      "id": "m4",
+      "text": "On 2026-11-25, the researcher sub-agent finished checking hosting regions for the vendor on the Acme rollout. It found that the vendor fully supports EU-West and US-East, while Asia-Pacific is still in beta with a 2 TB storage cap. This matches the vendor documentation the user shared.",
+      "score": 0.475,
+      "parts": {
+       "semantic": 0.648,
+       "bm25": 0.04,
+       "entity": 0.5
+      }
+     },
+     {
+      "id": "m2",
+      "text": "On 2026-11-25, the user was told a researcher would be sent to check which hosting regions the vendor for the Acme rollout supports. The results were still pending at that point.",
+      "score": 0.114,
+      "parts": {
+       "semantic": 0.285,
+       "bm25": 0,
+       "entity": 0
+      }
+     },
+     {
+      "id": "m1",
+      "text": "The user is working on an Acme rollout with an outside vendor. As of 2026-11-25, the user asked for research into which hosting regions that vendor supports for the rollout.",
+      "score": 0.102,
+      "parts": {
+       "semantic": 0.255,
+       "bm25": 0,
+       "entity": 0
+      }
+     }
+    ],
+    "tokens": 206,
+    "context": {
+     "system": 150,
+     "memory": 206,
+     "conversation": 35,
+     "total": 391,
+     "cap": null
+    }
+   }
+  },
+  {
+   "seq": 23,
+   "t": 8.1,
+   "turn": 8,
+   "type": "turn",
+   "payload": {
+    "role": "assistant",
+    "text": "Yes, 2 TB while it is in beta.",
+    "tokens": 8,
+    "scope": {
+     "user_id": "acme"
+    }
+   }
+  },
+  {
+   "seq": 24,
+   "t": 8.2,
+   "turn": 8,
+   "type": "extract",
+   "payload": {
+    "architecture": "mem0",
+    "algorithm": "v3",
+    "facts": [],
+    "existing_shown": 4,
+    "duplicates": 0,
+    "scope": {
+     "user_id": "acme"
+    }
+   }
+  }
+ ]
+}

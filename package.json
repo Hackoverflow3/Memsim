@@ -1,10 +1,15 @@
 {
   "name": "memsim",
   "version": "1.0.0",
-  "description": "",
+  "description": "memsim: agent memory, made visible. Simulate, compare and test AI agent memory architectures.",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node server/server.mjs",
+    "test": "node --test server/ adapters/",
+    "sim:mem0": "node server/memory/cli.mjs",
+    "sim": "node server/memory/cli.mjs",
+    "contracts": "node server/memory/contracts-cli.mjs",
+    "export": "node server/memory/export-cli.mjs"
   },
   "keywords": [],
   "author": "",
@@ -12,6 +17,10 @@
   "type": "module",
   "private": "true",
   "dependencies": {
-    "@anthropic-ai/claude-agent-sdk": "^0.3.322"
+    "@anthropic-ai/claude-agent-sdk": "^0.3.322",
+    "@huggingface/transformers": "^4.3.2",
+    "@langchain/core": "^1.5.1",
+    "better-sqlite3": "^12.11.1",
+    "mem0ai": "^3.3.1"
   }
 }

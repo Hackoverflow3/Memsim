@@ -1,0 +1,22 @@
+{
+  "id": "round-trip-memory",
+  "name": "Round-trip memory",
+  "description": "A sub-agent learns facts and returns them; the orchestrator stores what came back, and a later session must recall what only the sub-agent discovered.",
+  "scope": { "user_id": "acme" },
+  "turns": [
+    { "session": "new", "scope": { "user_id": "acme" } },
+    { "role": "user", "text": "Please research which hosting regions our vendor supports for the Acme rollout." },
+    { "role": "assistant", "text": "I'll send a researcher to check the vendor's regions." },
+
+    { "spawn": "researcher", "prompt": "Find which hosting regions the vendor supports and any limits.", "scope": { "user_id": "acme", "agent_id": "researcher" } },
+    { "role": "user", "text": "Vendor docs say: EU-West and US-East are supported; Asia-Pacific is in beta with a 2 TB storage cap." },
+    { "role": "assistant", "text": "Recorded: EU-West and US-East supported, Asia-Pacific beta with a 2 TB cap." },
+    { "return": "researcher", "facts_learned": ["The vendor supports the EU-West and US-East regions", "Asia-Pacific is in beta with a 2 TB storage cap"] },
+
+    { "session": "new", "scope": { "user_id": "acme" } },
+    { "role": "user", "text": "Which hosting regions does the vendor support?", "expect": ["EU-West"] },
+    { "role": "assistant", "text": "EU-West and US-East, with Asia-Pacific in beta." },
+    { "role": "user", "text": "Is there a storage limit in Asia-Pacific?", "expect": ["2 TB"] },
+    { "role": "assistant", "text": "Yes, 2 TB while it is in beta." }
+  ]
+}

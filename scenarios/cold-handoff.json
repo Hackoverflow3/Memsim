@@ -1,0 +1,21 @@
+{
+  "id": "cold-handoff",
+  "name": "Cold handoff",
+  "description": "Facts are given in one session; a brand-new session (empty conversation window) must answer from memory alone.",
+  "scope": { "user_id": "acme" },
+  "turns": [
+    { "session": "new", "scope": { "user_id": "acme" } },
+    { "role": "user", "text": "Kicking off the Acme data migration. The hard deadline is November 20, Sam owns it on our side, and the target database is Postgres 16." },
+    { "role": "assistant", "text": "Got it: migration due November 20, Sam is the owner, target is Postgres 16." },
+    { "role": "user", "text": "One more thing: we must keep the legacy API running until the cutover weekend." },
+    { "role": "assistant", "text": "Understood, the legacy API stays up until the cutover weekend." },
+
+    { "session": "new", "scope": { "user_id": "acme" } },
+    { "role": "user", "text": "Picking this back up. When is the migration deadline?", "expect": ["November 20"] },
+    { "role": "assistant", "text": "It is due November 20." },
+    { "role": "user", "text": "And who owns the migration on our side?", "expect": ["Sam"] },
+    { "role": "assistant", "text": "Sam owns it." },
+    { "role": "user", "text": "Which database version are we moving to?", "expect": ["Postgres 16"] },
+    { "role": "assistant", "text": "Postgres 16." }
+  ]
+}

@@ -3,134 +3,80 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>memsim - Choose a new password</title>
+<title>memsim - reset password</title>
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="/brand.css">
+<script src="/theme.js"></script>
 <style>
-* { box-sizing: border-box; margin: 0; padding: 0; }
-body { background: var(--desktop); color: #000; font: 12px/1.45 var(--font-ui); min-height: 100vh; padding: 14px 14px 44px; display: flex; align-items: center; justify-content: center; }
-a { color: var(--link); }
-
-.dialog { width: 100%; max-width: 400px; animation: winOpen .3s steps(4, end); }
-@keyframes winOpen { from { opacity: 0; transform: scale(.92); } }
-
-.body { padding: 14px; display: flex; gap: 14px; align-items: flex-start; }
-.body > svg { width: 32px; height: 32px; flex: none; }
-.main { flex: 1; min-width: 0; }
-h1, h2 { font-size: 13px; font-weight: 700; }
-.sub { margin: 4px 0 12px; }
-
-form { display: flex; flex-direction: column; gap: 9px; }
-.field { display: grid; grid-template-columns: 110px minmax(0, 1fr); align-items: center; gap: 8px; }
-.field .input { width: 100%; }
-
-.error { display: none; gap: 8px; align-items: flex-start; padding: 6px 8px; }
-.error svg { width: 24px; height: 24px; flex: none; }
-.error.on { display: flex; animation: shake .3s steps(4, end); }
-@keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
-
-.btns { display: flex; justify-content: flex-end; gap: 6px; margin-top: 6px; }
-.submit .busy { display: none; width: 40px; height: 10px; min-width: 0; padding: 1px; }
-.submit.loading .busy { display: block; }
-
-.state { display: none; }
-.state.on { display: flex; }
-.state p { margin: 4px 0 14px; }
-
-@media (max-width: 500px) { .field { grid-template-columns: 1fr; gap: 3px; } }
-@media (prefers-reduced-motion: reduce) { .dialog, .error.on { animation: none; } }
+body { background: var(--bg); }
+.page { min-height: 100vh; display: flex; flex-direction: column; }
+header { background: var(--surface); border-bottom: 1px solid var(--line); padding: 16px 32px; display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+header .brand { font-size: 20px; }
+header > a:last-child { font-size: 14px; font-weight: 600; padding: 12px 0; }
+main { flex-grow: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 48px 20px 80px; }
+.box { width: 100%; max-width: 460px; padding: 40px; border-radius: 16px; box-shadow: 0 1px 2px rgba(14, 31, 29, .05), 0 10px 30px rgba(14, 31, 29, .06); }
+.box p { margin: 12px 0 0; font-size: 15px; line-height: 1.6; }
+form { margin-top: 26px; display: flex; flex-direction: column; gap: 18px; }
+.field { width: 100%; }
+.wide { width: 100%; max-width: 460px; }
+@media (max-width: 500px) { .box { padding: 28px 22px; } header { padding: 12px 20px; } }
 </style>
 </head>
 <body>
-
-<section class="window dialog">
-  <div class="title-bar">
-    <span class="title-bar__text"><span class="brand__mark brand__mark--xs" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Change Password</span>
-    <span class="title-bar__controls"><a class="tb-close" href="/signin" aria-label="Close"></a></span>
+<div class="page">
+<header>
+  <a class="brand" href="/"><svg class="mark" width="34" height="34" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#0E1F1D"/><path d="M8.5 22V13.5a3.75 3.75 0 0 1 7.5 0V22M16 13.5a3.75 3.75 0 0 1 7.5 0V17" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/><circle cx="23.5" cy="22" r="2.3" fill="#F59E0B"/></svg><span>mem<b>sim</b></span></a>
+  <button type="button" style="margin-left:auto;" class="iconbtn theme-toggle" data-theme-toggle aria-label="Switch to dark mode"><svg class="i-moon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M13.5 9.5A5.5 5.5 0 0 1 6.5 2.5a5.5 5.5 0 1 0 7 7z"/></svg><svg class="i-sun" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1v1.5M8 13.5V15M1 8h1.5M13.5 8H15M3 3l1 1M12 12l1 1M3 13l1-1M12 4l1-1"/></svg></button>
+  <a href="/signin">← Back to sign in</a>
+</header>
+<main>
+  <div class="card box" id="formBox">
+    <div class="eb">Reset link · valid 30 minutes</div>
+    <h1 class="h" style="margin-top: 12px; font-size: 34px;">Choose a new password</h1>
+    <p>The link works once. You'll be signed in with the new password, and signed out everywhere else.</p>
+    <form id="form" novalidate>
+      <div class="stack"><label for="newpw" class="lab">New password</label><input id="newpw" type="password" class="field field--lg" autocomplete="new-password" minlength="8" maxlength="128"></div>
+      <div class="stack"><label for="confirmpw" class="lab">Confirm password</label><input id="confirmpw" type="password" class="field field--lg" autocomplete="new-password"></div>
+      <button type="submit" class="btn btn-p btn-lg" id="submit" style="margin-top: 4px;">Set new password</button>
+    </form>
   </div>
 
-  <!-- form state -->
-  <div class="body" id="formState">
-    <svg aria-hidden="true"><use href="/icons.svg#key"/></svg>
-    <div class="main">
-      <h1>Choose a new password</h1>
-      <p class="sub">This link is single-use and valid for 30 minutes. Resetting signs you out everywhere.</p>
-      <form id="form" novalidate>
-        <div class="balloon error" id="error" role="alert">
-          <svg aria-hidden="true"><use href="/icons.svg#error"/></svg><span id="errorText"></span>
-        </div>
-        <div class="field">
-          <label for="password">New password:</label>
-          <input class="input" id="password" type="password" autocomplete="new-password" minlength="8">
-        </div>
-        <div class="field">
-          <label for="confirm">Confirm password:</label>
-          <input class="input" id="confirm" type="password" autocomplete="new-password" minlength="8">
-        </div>
-        <div class="btns">
-          <button class="btn btn--primary submit" id="submit" type="submit"><span class="progress95 progress95--busy busy" aria-hidden="true"><i></i></span><span>OK</span></button>
-          <a class="btn" href="/signin">Cancel</a>
-        </div>
-      </form>
-    </div>
+  <div class="alert alert--bad wide" id="error" role="alert" hidden>
+    <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#B42318"/><path d="M10 5.5v5.5M10 13.5v1" stroke="#fff" stroke-width="2"/></svg>
+    <div><b id="errorTitle">That didn't work</b><div id="errorText" style="margin-top: 4px;"></div></div>
   </div>
 
-  <!-- success state -->
-  <div class="body state" id="okState" role="status">
-    <svg aria-hidden="true"><use href="/icons.svg#info"/></svg>
-    <div class="main">
-      <h2>Password updated</h2>
-      <p>All previous sessions were signed out. Sign in with your new password.</p>
-      <div class="btns"><a class="btn btn--primary" href="/signin">OK</a></div>
-    </div>
+  <div class="alert alert--bad wide" id="invalid" role="alert" hidden>
+    <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#B42318"/><path d="M10 5.5v5.5M10 13.5v1" stroke="#fff" stroke-width="2"/></svg>
+    <div><b>Link no longer valid</b><div style="margin-top: 4px;">This reset link has expired or was already used. <a href="/signin">Request a new one</a>.</div></div>
   </div>
+</main>
+</div>
 
-  <!-- invalid-link state -->
-  <div class="body state" id="badState" role="alert">
-    <svg aria-hidden="true"><use href="/icons.svg#error"/></svg>
-    <div class="main">
-      <h2>This link isn't valid</h2>
-      <p>It may have expired or already been used. Request a fresh one from the sign-in page.</p>
-      <div class="btns"><a class="btn btn--primary" href="/signin">OK</a></div>
-    </div>
-  </div>
-</section>
-
-<script src="/desktop.js"></script>
 <script>
 (() => {
-  desktop95.mountTaskbar({
-    tasks: [{ label: 'Change Password', href: location.pathname + location.search, icon: 'key', current: true }],
-    menu: [
-      { label: 'memsim.exe', href: '/', icon: 'computer' },
-      { label: 'Log On...', href: '/signin', icon: 'key' },
-    ],
-  });
-
   const token = new URLSearchParams(location.search).get('token');
-  const formState = document.getElementById('formState');
-  const okState = document.getElementById('okState');
-  const badState = document.getElementById('badState');
-  const form = document.getElementById('form');
-  const submit = document.getElementById('submit');
+  const formBox = document.getElementById('formBox');
+  const invalid = document.getElementById('invalid');
   const errBox = document.getElementById('error');
-  const errText = document.getElementById('errorText');
+  const submit = document.getElementById('submit');
 
-  const show = (el) => { formState.style.display = 'none'; el.classList.add('on'); };
-  const showError = (msg) => { errText.textContent = msg; errBox.classList.remove('on'); void errBox.offsetWidth; errBox.classList.add('on'); };
+  const showInvalid = () => { formBox.hidden = true; errBox.hidden = true; invalid.hidden = false; };
+  const showError = (msg) => { document.getElementById('errorText').textContent = msg; errBox.hidden = false; };
 
-  if (!token) { show(badState); return; }
+  if (!token) { showInvalid(); return; }
 
-  form.addEventListener('submit', async (e) => {
+  document.getElementById('form').addEventListener('submit', async (e) => {
     e.preventDefault();
-    errBox.classList.remove('on');
-
-    const pass = document.getElementById('password').value;
-    const confirm = document.getElementById('confirm').value;
+    errBox.hidden = true;
+    const pass = document.getElementById('newpw').value;
     if (pass.length < 8) return showError('Password must be at least 8 characters.');
-    if (pass !== confirm) return showError("Passwords don't match.");
+    if (pass !== document.getElementById('confirmpw').value) return showError("The passwords don't match.");
 
-    submit.disabled = true; submit.classList.add('loading');
+    submit.disabled = true;
     try {
       const res = await fetch('/api/reset', {
         method: 'POST',
@@ -140,13 +86,13 @@ form { display: flex; flex-direction: column; gap: 9px; }
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         // invalid / expired token gets the dedicated state; other errors inline
-        if (res.status === 400 && /invalid or has expired/i.test(data.error || '')) return show(badState);
+        if (res.status === 400 && /invalid or has expired/i.test(data.error || '')) return showInvalid();
         throw new Error(data.error || 'Something went wrong. Try again.');
       }
-      show(okState);
+      location.href = '/app/'; // the server signed us in with the new password
     } catch (err) {
       showError(err.message);
-      submit.disabled = false; submit.classList.remove('loading');
+      submit.disabled = false;
     }
   });
 })();

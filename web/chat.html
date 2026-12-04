@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>memsim console - Memory Agent</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="/brand.css">
+<script src="/theme.js"></script>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="shell">
+<header class="topnav">
+  <a class="brand" href="/"><svg class="mark" width="34" height="34" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#0E1F1D"/><path d="M8.5 22V13.5a3.75 3.75 0 0 1 7.5 0V22M16 13.5a3.75 3.75 0 0 1 7.5 0V17" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/><circle cx="23.5" cy="22" r="2.3" fill="#F59E0B"/></svg><span>mem<b>sim</b></span></a>
+  <nav aria-label="Console">
+    <a href="index.html" class="nav">Home</a>
+    <a href="chat.html" class="nav on" aria-current="page">Memory Agent</a>
+    <a href="simulator.html" class="nav">Simulator</a>
+    <a href="settings.html" class="nav">Settings</a>
+  </nav>
+  <div class="who"><button type="button" class="iconbtn theme-toggle" data-theme-toggle aria-label="Switch to dark mode"><svg class="i-moon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M13.5 9.5A5.5 5.5 0 0 1 6.5 2.5a5.5 5.5 0 1 0 7 7z"/></svg><svg class="i-sun" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1v1.5M8 13.5V15M1 8h1.5M13.5 8H15M3 3l1 1M12 12l1 1M3 13l1-1M12 4l1-1"/></svg></button><span data-user-avatar></span><span class="who__name" data-user-first></span><button type="button" class="btn" data-signout>Sign out</button></div>
+</header>
+
+<section aria-label="Saved chats" class="chats">
+  <a href="chat.html" class="btn btn-p" id="newChat"><span aria-hidden="true">+</span> New chat</a>
+  <div class="eb">Saved chats</div>
+  <div class="chats__list" id="chatList"></div>
+</section>
+
+<main class="chatmain">
+  <div class="chatmain__head">
+    <h1 class="h" id="chatTitle">New chat</h1>
+    <span>Memory Agent · Claude Opus 5.5</span>
+  </div>
+  <div class="thread" id="thread"><div class="thread__in" id="messages"></div></div>
+  <form class="chatform" id="composer">
+    <div class="card">
+      <label for="msg" class="sr-only">Message the Memory Agent</label>
+      <textarea id="msg" rows="3" maxlength="8000" placeholder="Ask about memory architectures…"></textarea>
+      <div class="composer__foot" style="margin-top: 8px;">
+        <span class="composer__count" id="count">Enter to send · Shift+Enter for a new line · 0 / 8,000</span>
+        <button type="submit" class="btn btn-p" id="send">Send</button>
+      </div>
+    </div>
+  </form>
+</main>
+</div>
+
+<script src="app.js"></script>
+<script>
+(() => {
+  const { api, el, toast, mark, thinking, EXAMPLES } = window.memsim;
+  const messages = document.getElementById('messages');
+  const thread = document.getElementById('thread');
+  const input = document.getElementById('msg');
+  const sendBtn = document.getElementById('send');
+  const count = document.getElementById('count');
+  const titleEl = document.getElementById('chatTitle');
+  const listEl = document.getElementById('chatList');
+
+  let chatId = null;   // null until the first reply is saved
+  let chats = [];
+  let busy = false;
+
+  /* ---------- rendering ---------- */
+  const userMsg = (text) => el('div', { class: 'msg-u', text });
+
+  function agentMsg(text, isError = false) {
+    // blank lines separate paragraphs; single newlines stay inside a paragraph
+    const paras = text.split(/\n\s*\n/).map((p) => el('p', { text: p.trim() })).filter((p) => p.textContent);
+    return el('div', { class: 'msg-a' + (isError ? ' msg-a--error' : '') }, mark(36), el('div', { class: 'card' }, ...paras));
+  }
+
+  function welcome() {
+    return el('div', { class: 'welcome' },
+      el('div', { class: 'eb', text: 'Ask about agent memory' }),
+      el('h2', { text: 'Which memory fits your agent?' }),
+      el('p', { text: "Describe what you're building and get a recommendation with the tradeoffs explained." }),
+      ...EXAMPLES.map((q) => el('button', { type: 'button', class: 'suggest', onclick: () => { input.value = q; updateCount(); send(); } },
+        q, el('span', { 'aria-hidden': 'true', text: '→' }))),
+    );
+  }
+
+  const scrollDown = () => { thread.scrollTop = thread.scrollHeight; };
+  const updateCount = () => { count.textContent = `Enter to send · Shift+Enter for a new line · ${input.value.length.toLocaleString()} / 8,000`; };
+  const setUrl = () => history.replaceState(null, '', chatId ? `chat.html?chat=${chatId}` : 'chat.html');
+
+  function setBusy(on) {
+    busy = on;
+    sendBtn.disabled = on;
+    sendBtn.classList.toggle('btn-p', !on);
+    sendBtn.textContent = on ? 'Reply in progress' : 'Send';
+  }
+
+  function startNew() {
+    chatId = null;
+    titleEl.textContent = 'New chat';
+    messages.replaceChildren(welcome());
+    input.value = ''; updateCount();
+    setUrl(); renderList();
+    input.focus();
+  }
+
+  async function openChat(id) {
+    try {
+      const { chat: meta, messages: rows } = await api(`/api/chats/${id}`);
+      chatId = meta.id;
+      titleEl.textContent = meta.title;
+      messages.replaceChildren(...rows.map((m) => (m.role === 'user' ? userMsg(m.text) : agentMsg(m.text))));
+      setUrl(); renderList(); scrollDown();
+    } catch (err) {
+      toast(err.message, true);
+      startNew();
+    }
+  }
+
+  /* ---------- saved chats ---------- */
+  const ICON_DEL = '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M2.5 4h9M5.5 4V2.5h3V4M4 4l.6 8h4.8l.6-8"/></svg>';
+
+  async function loadList() {
+    try { chats = (await api('/api/chats')).chats; } catch { chats = []; }
+    renderList();
+  }
+
+  function renderList() {
+    if (!chats.length) { listEl.replaceChildren(el('div', { class: 'chats__empty', text: 'No saved chats yet.' })); return; }
+    listEl.replaceChildren(...chats.map((c) => {
+      const del = el('button', { type: 'button', 'aria-label': `Delete chat: ${c.title}`, onclick: () => removeChat(c) });
+      del.innerHTML = ICON_DEL;
+      return el('div', { class: 'chat-row' + (c.id === chatId ? ' on' : '') },
+        el('a', {
+          href: `chat.html?chat=${c.id}`, title: c.title, text: c.title,
+          ...(c.id === chatId ? { 'aria-current': 'page' } : {}),
+          onclick: (e) => { e.preventDefault(); if (!busy && c.id !== chatId) openChat(c.id); },
+        }),
+        del,
+      );
+    }));
+  }
+
+  async function removeChat(c) {
+    if (!confirm(`Delete "${c.title}"? This can't be undone.`)) return;
+    try {
+      await api(`/api/chats/${c.id}/delete`, {});
+      chats = chats.filter((x) => x.id !== c.id);
+      if (c.id === chatId) startNew(); else renderList();
+      toast('Chat deleted.');
+    } catch (err) { toast(err.message, true); }
+  }
+
+  /* ---------- sending ---------- */
+  async function send() {
+    const text = input.value.trim();
+    if (!text || busy) return;
+
+    setBusy(true);
+    input.value = ''; updateCount();
+    messages.querySelector('.welcome')?.remove();
+    const pending = thinking();
+    messages.append(userMsg(text), pending);
+    scrollDown();
+
+    try {
+      const data = await api('/api/chat', { chatId, message: text });
+      pending.remove();
+      messages.append(agentMsg(data.reply));
+      if (!chatId) { chatId = data.chatId; titleEl.textContent = data.title; setUrl(); }
+      await loadList();
+    } catch (err) {
+      pending.remove();
+      messages.append(agentMsg(err.message, true));
+      if (!input.value) { input.value = text; updateCount(); } // nothing was saved; let them retry
+    }
+    scrollDown();
+    setBusy(false);
+    input.focus();
+  }
+
+  document.getElementById('composer').addEventListener('submit', (e) => { e.preventDefault(); send(); });
+  input.addEventListener('input', updateCount);
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } });
+  document.getElementById('newChat').addEventListener('click', (e) => { e.preventDefault(); if (!busy) startNew(); });
+
+  /* ---------- boot ---------- */
+  const params = new URLSearchParams(location.search);
+  const openId = params.get('chat');
+  const handoff = params.get('q'); // message handed over from the side panel or the website
+  loadList();
+  if (openId) {
+    openChat(openId);
+  } else {
+    startNew();
+    if (handoff) { input.value = handoff.slice(0, 8000); updateCount(); send(); }
+  }
+})();
+</script>
+</body>
+</html>

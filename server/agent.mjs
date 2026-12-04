@@ -1,7 +1,7 @@
-// memsim Memory Agent: chat backed by the Claude Agent SDK.
+// memsim Memory Agent: chat backed by Claude through the Claude Agent SDK.
 // Runs on the local Claude Code login (your subscription), not API-key billing.
 
-import { query } from '@anthropic-ai/claude-agent-sdk';
+import { askClaude } from './llm.mjs';
 
 const SYSTEM_PROMPT = `You are the Memory Agent inside memsim, a console for simulating and debugging AI agent memory.
 
@@ -21,7 +21,9 @@ How to behave:
 - Ground advice in mechanisms: writes, reads, truncation, distill, leakage across sessions or users, context budgets, ingestion lag.
 - Be concise. A few short paragraphs or a short hyphen list. No long essays.
 - Plain text only: no markdown headers, no bold, no tables, no code fences. Hyphen bullets are fine.
-- If asked something unrelated to agent memory, answer briefly and steer back.`;
+- If asked something unrelated to agent memory, answer briefly and steer back.
+
+All six run in memsim's Simulator (Simulator page in the console). Scenarios with ground truth: cold-handoff, blind-child-probe, round-trip-memory, group-chat-gate, skill-collision, fan-out-runaway, token-budget, support-two-customers. Users can also import a transcript, switch architecture mid-run, re-run a trace under another architecture and diff the two, check YAML memory contracts, and stream live traces from Mem0 or a memory-files directory with an API token (Settings). When you recommend, suggest a specific scenario and architecture pair to simulate.`;
 
 /**
  * history: [{ role: 'user' | 'agent', text: string }, ...] ending with the
@@ -37,21 +39,5 @@ export async function askMemoryAgent(history) {
     `Conversation so far:\n\n${transcript}\n\n` +
     `Write the Memory Agent's reply to the last user message. Output only the reply text.`;
 
-  for await (const msg of query({
-    prompt,
-    options: {
-      systemPrompt: SYSTEM_PROMPT,
-      model: 'claude-opus-5-5',
-      maxTurns: 1,
-      allowedTools: [],   // pure chat: no file/bash/web tools
-      settingSources: [], // don't load local CLAUDE.md, plugins, etc.
-    },
-  })) {
-    if (msg.type === 'result') {
-      if (msg.subtype === 'success' && !msg.is_error) return msg.result.trim();
-      const detail = msg.subtype === 'success' ? msg.result : msg.subtype;
-      throw new Error(`Memory Agent failed: ${detail}`);
-    }
-  }
-  throw new Error('Memory Agent returned no result.');
+  return askClaude({ system: SYSTEM_PROMPT, prompt });
 }

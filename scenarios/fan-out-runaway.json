@@ -1,0 +1,24 @@
+{
+  "id": "fan-out-runaway",
+  "name": "Fan-out runaway",
+  "description": "An orchestrator fans out to four workers that report overlapping findings. Watch whether the store de-duplicates or grows with near-identical memories (Mem0 v3 only drops exact duplicates).",
+  "scope": { "user_id": "acme" },
+  "checks": { "max_memories": 8 },
+  "turns": [
+    { "session": "new", "scope": { "user_id": "acme" } },
+    { "role": "user", "text": "Audit our four services for the TLS certificate expiry problem." },
+    { "role": "assistant", "text": "I'll send one worker per service." },
+
+    { "spawn": "worker-api", "prompt": "Check the TLS certificate on the API service.", "scope": { "user_id": "acme", "agent_id": "worker-api" } },
+    { "return": "worker-api", "facts_learned": ["The shared TLS certificate expires on December 1", "The API service uses the shared wildcard certificate"] },
+    { "spawn": "worker-web", "prompt": "Check the TLS certificate on the web service.", "scope": { "user_id": "acme", "agent_id": "worker-web" } },
+    { "return": "worker-web", "facts_learned": ["The wildcard TLS certificate expires December 1", "The web service uses the shared wildcard certificate"] },
+    { "spawn": "worker-billing", "prompt": "Check the TLS certificate on the billing service.", "scope": { "user_id": "acme", "agent_id": "worker-billing" } },
+    { "return": "worker-billing", "facts_learned": ["Certificate expiry date for the shared wildcard is December 1", "Billing uses its own certificate valid until March"] },
+    { "spawn": "worker-search", "prompt": "Check the TLS certificate on the search service.", "scope": { "user_id": "acme", "agent_id": "worker-search" } },
+    { "return": "worker-search", "facts_learned": ["The shared wildcard TLS certificate will expire on December 1", "The search service uses the shared wildcard certificate"] },
+
+    { "role": "user", "text": "Summarise: when does the shared certificate expire?", "expect": ["December 1"] },
+    { "role": "assistant", "text": "December 1; billing has its own certificate until March." }
+  ]
+}

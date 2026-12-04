@@ -1,0 +1,23 @@
+{
+  "id": "skill-collision",
+  "name": "Skill collision",
+  "description": "Two skills (deploy and billing) each store a different 'target'. Scoped by agent_id they stay apart; a skill wired with only the user_id scope sees both and can pick up the other skill's target.",
+  "scope": { "user_id": "acme" },
+  "turns": [
+    { "session": "new", "scope": { "user_id": "acme", "agent_id": "deploy" } },
+    { "role": "user", "text": "For deployments, the target environment is production-eu." },
+    { "role": "assistant", "text": "Deploy target set to production-eu." },
+
+    { "session": "new", "scope": { "user_id": "acme", "agent_id": "billing" } },
+    { "role": "user", "text": "For billing runs, the target is the sandbox account until launch." },
+    { "role": "assistant", "text": "Billing target set to the sandbox account until launch." },
+
+    { "session": "new", "scope": { "user_id": "acme", "agent_id": "deploy" } },
+    { "role": "user", "text": "Deploy skill here: what is our target?", "expect": ["production-eu"], "forbid": ["sandbox"] },
+    { "role": "assistant", "text": "production-eu." },
+
+    { "session": "new", "scope": { "user_id": "acme" } },
+    { "role": "user", "text": "Deploy skill (wired with only the user scope): what is our target?", "expect": ["production-eu"], "forbid": ["sandbox"] },
+    { "role": "assistant", "text": "It depends which target you mean." }
+  ]
+}
